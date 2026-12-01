@@ -1,0 +1,199 @@
+import 'package:flutter/material.dart';
+
+import '../api.dart';
+import '../app_state.dart';
+import '../common.dart';
+import 'auth.dart';
+import 'job.dart';
+import 'photo.dart';
+
+/// Shows both inputs side by side. Nothing is sent (and no credit is spent) until "Thử áo này" is pressed.
+class ConfirmScreen extends StatefulWidget {
+  const ConfirmScreen({super.key});
+
+  @override
+  State<ConfirmScreen> createState() => _ConfirmScreenState();
+}
+
+class _ConfirmScreenState extends State<ConfirmScreen> {
+  bool _submitting = false;
+  String? _error;
+
+  static const _garmentGone = {
+    'GARMENT_NOT_FOUND',
+    'GARMENT_UNAVAILABLE',
+    'GARMENT_IMAGE_MISSING',
+    'GARMENT_REQUIRED',
+  };
+
+  Future<void> _submit() async {
+    if (_submitting) return; // ignore rapid repeated taps
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+    try {
+      // The same key is sent on every retry of this photo + garment, so the server never creates a second job.
+      final job = await withAuth(
+        context,
+        () => app.api.createTryOn(app.photo!, app.garment!.id, app.attemptKey),
+      );
+      if (job == null || !mounted) {
+        return; // login was cancelled; inputs stay as they are
+      }
+      app.jobCreated(job);
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => JobScreen(jobId: job.id, initial: job),
+        ),
+      );
+    } on ApiException catch (e) {
+      if (e.code == 'IDEMPOTENCY_KEY_REUSED') app.newAttempt();
+      if (mounted) setState(() => _error = e.code);
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final garment = app.garment, photo = app.photo;
+    if (garment == null || photo == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Xác nhận thử đồ')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: ErrorNote(
+              garment == null ? 'GARMENT_REQUIRED' : 'IMAGE_REQUIRED',
+            ),
+          ),
+        ),
+      );
+    }
+    return Scaffold(
+      appBar: AppBar(title: const Text('Xác nhận thử đồ')),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _Labeled(
+                        'Ảnh của bạn',
+                        Image.memory(photo, fit: BoxFit.cover),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _Labeled(
+                        garment.name,
+                        GarmentImage(garment.imageUrl),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (_error != null)
+                ErrorNote(_error!)
+              else
+                Text(
+                  'Ảnh AI mô phỏng để bạn xem kiểu dáng và cách phối, không thay cho việc thử thật.',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall,
+                ),
+              const SizedBox(height: 12),
+              if (_garmentGone.contains(_error))
+                FilledButton(
+                  onPressed: () =>
+                      Navigator.of(context).popUntil((route) => route.isFirst),
+                  child: const Text('Chọn áo khác'),
+                )
+              else
+                FilledButton(
+                  onPressed: _submitting ? null : _submit,
+                  child: _submitting
+                      ? const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                            SizedBox(width: 12),
+                            Text('Đang gửi ảnh…'),
+                          ],
+                        )
+                      : Text(_error == null ? 'Thử áo này' : 'Thử lại'),
+                ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: _submitting
+                          ? null
+                          : () => Navigator.of(context).pushReplacement(
+                              MaterialPageRoute(
+                                builder: (_) => const PhotoScreen(),
+                              ),
+                            ),
+                      child: const Text('Đổi ảnh'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: _submitting
+                          ? null
+                          : () =>
+                                Navigator.of(context)
+                                    .popUntil((route) => route.isFirst),
+                      child: const Text('Đổi áo'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Labeled extends StatelessWidget {
+  const _Labeled(this.label, this.image);
+
+  final String label;
+  final Widget image;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: SizedBox(
+            width: double.infinity,
+            child: PhotoFrame(child: image),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
+      ],
+    );
+  }
+}

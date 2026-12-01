@@ -1,0 +1,60 @@
+package vn.macon;
+
+import jakarta.persistence.*;
+import java.time.Instant;
+import java.util.UUID;
+
+@Entity
+@Table(name = "try_on_jobs", uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "idempotency_key"}))
+class TryOnJob {
+    enum Status {
+        QUEUED, PROCESSING, COMPLETED, FAILED;
+
+        boolean finished() {
+            return this == COMPLETED || this == FAILED;
+        }
+    }
+
+    /** The user's verdict on a completed result: "Ổn" or "Không ổn". */
+    enum Rating { OK, NOT_OK }
+
+    @Id
+    UUID id;
+
+    @Column(nullable = false)
+    Long userId;
+
+    @ManyToOne(optional = false)
+    Garment garment;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 16)
+    Status status = Status.QUEUED;
+
+    @Column(nullable = false, length = 100)
+    String idempotencyKey;
+
+    /** SHA-256 of the uploaded bytes plus the garment id; detects key reuse for a different request. */
+    @Column(nullable = false, length = 100)
+    String requestHash;
+
+    String errorCode;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 16)
+    Rating rating;
+
+    @Column(nullable = false)
+    Instant createdAt = Instant.now();
+
+    @Column(nullable = false)
+    Instant updatedAt = Instant.now();
+
+    record Dto(UUID jobId, Status status, String errorCode, Garment.Dto garment, Instant createdAt, Instant updatedAt, String resultUrl,
+               Rating rating) {}
+
+    Dto dto() {
+        return new Dto(id, status, errorCode, garment.dto(), createdAt, updatedAt,
+                status == Status.COMPLETED ? "/api/try-ons/" + id + "/result" : null, rating);
+    }
+}
