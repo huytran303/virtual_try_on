@@ -32,28 +32,42 @@
 <mxGeometry x="12" y="84" width="236" height="40" as="geometry" />
 </mxCell>
 <mxCell id="c11" value="ảnh áo" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#E4DFD8;strokeColor=none;fontColor=#8A8178;fontSize=11;" vertex="1" parent="c3">
-<mxGeometry x="12" y="134" width="114" height="150" as="geometry" />
+<mxGeometry x="12" y="150" width="114" height="150" as="geometry" />
 </mxCell>
 <mxCell id="c12" value="&lt;b&gt;Áo thun trắng basic&lt;/b&gt;&lt;br&gt;&lt;font color='#6F5B53'&gt;Áo thun&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;fontSize=10;align=left;verticalAlign=top;" vertex="1" parent="c3">
-<mxGeometry x="12" y="286" width="114" height="36" as="geometry" />
+<mxGeometry x="12" y="302" width="114" height="36" as="geometry" />
 </mxCell>
 <mxCell id="c13" value="ảnh áo" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#E4DFD8;strokeColor=none;fontColor=#8A8178;fontSize=11;" vertex="1" parent="c3">
-<mxGeometry x="134" y="134" width="114" height="150" as="geometry" />
+<mxGeometry x="134" y="150" width="114" height="150" as="geometry" />
 </mxCell>
 <mxCell id="c14" value="&lt;b&gt;Áo thun đen cổ tròn&lt;/b&gt;&lt;br&gt;&lt;font color='#6F5B53'&gt;Áo thun&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;fontSize=10;align=left;verticalAlign=top;" vertex="1" parent="c3">
-<mxGeometry x="134" y="286" width="114" height="36" as="geometry" />
+<mxGeometry x="134" y="302" width="114" height="36" as="geometry" />
 </mxCell>
 <mxCell id="c15" value="ảnh áo" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#E4DFD8;strokeColor=none;fontColor=#8A8178;fontSize=11;" vertex="1" parent="c3">
-<mxGeometry x="12" y="332" width="114" height="150" as="geometry" />
+<mxGeometry x="12" y="348" width="114" height="150" as="geometry" />
 </mxCell>
 <mxCell id="c16" value="&lt;b&gt;Sơ mi trắng công sở&lt;/b&gt;&lt;br&gt;&lt;font color='#6F5B53'&gt;Sơ mi&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;fontSize=10;align=left;verticalAlign=top;" vertex="1" parent="c3">
-<mxGeometry x="12" y="484" width="114" height="36" as="geometry" />
+<mxGeometry x="12" y="500" width="114" height="36" as="geometry" />
 </mxCell>
 <mxCell id="c17" value="ảnh áo" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#E4DFD8;strokeColor=none;fontColor=#8A8178;fontSize=11;" vertex="1" parent="c3">
-<mxGeometry x="134" y="332" width="114" height="150" as="geometry" />
+<mxGeometry x="134" y="348" width="114" height="150" as="geometry" />
 </mxCell>
 <mxCell id="c18" value="&lt;b&gt;Polo xanh rêu&lt;/b&gt;&lt;br&gt;&lt;font color='#6F5B53'&gt;Polo&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;fontSize=10;align=left;verticalAlign=top;" vertex="1" parent="c3">
-<mxGeometry x="134" y="484" width="114" height="36" as="geometry" />
+<mxGeometry x="134" y="500" width="114" height="36" as="geometry" />
+</mxCell>
+<mxCell id="u1" value="Áo mẫu để thử nhanh" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;fontSize=9;align=left;fontColor=#6F5B53;" vertex="1" parent="c3">
+<mxGeometry x="12" y="128" width="236" height="16" as="geometry" />
+</mxCell>
+<mxCell id="u2" value="＋🖼&amp;nbsp; Thử áo của bạn" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fillColor=#FFDBCF;strokeColor=#B4532A;fontSize=11;fontStyle=1;fontColor=#3A2A22;shadow=1;" vertex="1" parent="c3">
+<mxGeometry x="112" y="484" width="136" height="42" as="geometry" />
+</mxCell>
+<mxCell id="e91" value="Thử áo của bạn → chọn ảnh áo từ thư viện&lt;br&gt;(đã có ảnh người: tới thẳng 5)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=11;strokeColor=#B4532A;fontColor=#7A3518;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;exitX=0.75;exitY=0;entryX=0.15;entryY=0;" edge="1" parent="1" source="c3" target="c20">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="235" y="15" />
+<mxPoint x="799" y="15" />
+</Array>
+</mxGeometry>
 </mxCell>
 <mxCell id="c19" value="3. Ảnh của bạn" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;fontSize=14;fontStyle=1;align=center;fontColor=#3A2A22;" vertex="1" parent="1">
 <mxGeometry x="760" y="46" width="260" height="26" as="geometry" />
@@ -91,7 +105,7 @@
 <mxCell id="c30" value="ảnh người" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#E4DFD8;strokeColor=none;fontColor=#8A8178;fontSize=11;" vertex="1" parent="c28">
 <mxGeometry x="16" y="52" width="108" height="300" as="geometry" />
 </mxCell>
-<mxCell id="c31" value="ảnh áo đã chọn" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#E4DFD8;strokeColor=none;fontColor=#8A8178;fontSize=11;" vertex="1" parent="c28">
+<mxCell id="c31" value="ảnh áo đã chọn&lt;br&gt;&lt;br&gt;&lt;i&gt;(áo mẫu, hoặc ảnh áo bạn tải lên: nhãn “Áo của bạn”)&lt;/i&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#E4DFD8;strokeColor=none;fontColor=#8A8178;fontSize=11;" vertex="1" parent="c28">
 <mxGeometry x="136" y="52" width="108" height="300" as="geometry" />
 </mxCell>
 <mxCell id="c32" value="&lt;b&gt;Ảnh của bạn&lt;/b&gt;" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;fontSize=11;align=left;" vertex="1" parent="c28">
@@ -217,10 +231,10 @@
 <mxCell id="c74" value="" style="rounded=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#FBEFEA;strokeColor=none;container=1;collapsible=0;" vertex="1" parent="c66">
 <mxGeometry x="12" y="192" width="236" height="98" as="geometry" />
 </mxCell>
-<mxCell id="c75" value="áo" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#E4DFD8;strokeColor=none;fontColor=#8A8178;fontSize=11;fontSize=9;" vertex="1" parent="c74">
+<mxCell id="c75" value="áo tải lên" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#E4DFD8;strokeColor=none;fontColor=#8A8178;fontSize=11;fontSize=9;" vertex="1" parent="c74">
 <mxGeometry x="8" y="10" width="46" height="78" as="geometry" />
 </mxCell>
-<mxCell id="c76" value="&lt;b&gt;Sơ mi xanh nhạt&lt;/b&gt;&lt;br&gt;&lt;font color='#6F5B53' style='font-size:9px'&gt;06:58 · 01/12/2026&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;fontSize=10;align=left;verticalAlign=top;" vertex="1" parent="c74">
+<mxCell id="c76" value="&lt;b&gt;Áo của bạn&lt;/b&gt;&lt;br&gt;&lt;font color='#6F5B53' style='font-size:9px'&gt;06:58 · 01/12/2026&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;fontSize=10;align=left;verticalAlign=top;" vertex="1" parent="c74">
 <mxGeometry x="60" y="8" width="142" height="42" as="geometry" />
 </mxCell>
 <mxCell id="c77" value="Đang xử lý" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fillColor=#E7DED9;strokeColor=none;fontSize=9;" vertex="1" parent="c74">
@@ -322,7 +336,7 @@
 <mxCell id="n25" value="&lt;b&gt;Ảnh của bạn được xử lý thế nào&lt;/b&gt;" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;fontSize=12;align=left;" vertex="1" parent="n21">
 <mxGeometry x="16" y="152" width="228" height="22" as="geometry" />
 </mxCell>
-<mxCell id="n26" value="• Ảnh được gửi lên máy chủ của ứng dụng và dịch vụ AI chỉ để tạo ảnh thử đồ.&lt;br&gt;• Máy chủ xóa ảnh gốc ngay khi lượt thử hoàn tất hoặc thất bại, chậm nhất sau 1 giờ.&lt;br&gt;• Ảnh kết quả được lưu trong Lịch sử đến khi bạn xóa lượt thử hoặc xóa tài khoản.&lt;br&gt;• Ảnh gốc chỉ được giữ trên điện thoại trong lúc mở ứng dụng, để so sánh trước và sau." style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#FBEFEA;strokeColor=none;fontSize=10;align=left;verticalAlign=top;spacing=8;fontColor=#231917;" vertex="1" parent="n21">
+<mxCell id="n26" value="• Ảnh được gửi lên máy chủ của ứng dụng và dịch vụ AI chỉ để tạo ảnh thử đồ.&lt;br&gt;• Máy chủ xóa ảnh gốc ngay khi lượt thử hoàn tất hoặc thất bại, chậm nhất sau 1 giờ.&lt;br&gt;• Ảnh kết quả và ảnh áo bạn tải lên được lưu trong Lịch sử đến khi bạn xóa lượt thử hoặc xóa tài khoản.&lt;br&gt;• Ảnh gốc chỉ được giữ trên điện thoại trong lúc mở ứng dụng, để so sánh trước và sau." style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#FBEFEA;strokeColor=none;fontSize=10;align=left;verticalAlign=top;spacing=8;fontColor=#231917;" vertex="1" parent="n21">
 <mxGeometry x="16" y="176" width="228" height="150" as="geometry" />
 </mxCell>
 <mxCell id="n27" value="&lt;i&gt;Hiện trước lần chụp/chọn ảnh đầu tiên; đồng ý được nhớ trên máy. Mở lại bằng nút ? ở màn Ảnh của bạn.&lt;/i&gt;" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;fontSize=10;align=center;fontColor=#6F5B53;" vertex="1" parent="n21">
