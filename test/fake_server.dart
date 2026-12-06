@@ -70,11 +70,13 @@ class FakeServer {
 
     if (path == '/api/try-ons' && request.method == 'POST') {
       final key = request.headers['Idempotency-Key']!;
-      final garmentId = RegExp(r'name="garmentId"\r\n\r\n(\d+)').firstMatch(latin1.decode(request.bodyBytes))!.group(1)!;
-      created.add({'key': key, 'garmentId': garmentId});
+      final body = latin1.decode(request.bodyBytes);
+      // No garmentId means the user's own garment photo was sent instead.
+      final garmentId = RegExp(r'name="garmentId"\r\n\r\n(\d+)').firstMatch(body)?.group(1);
+      created.add({'key': key, 'garmentId': garmentId ?? (body.contains('name="garmentImage"') ? 'upload' : 'none')});
       if (createError != null) return _error(409, createError!);
       final id = _jobByKey.putIfAbsent(key, () => 'job-${jobs.length + 1}');
-      jobs.putIfAbsent(id, () => _job(id, 'QUEUED', int.parse(garmentId)));
+      jobs.putIfAbsent(id, () => _job(id, 'QUEUED', garmentId == null ? null : int.parse(garmentId)));
       return _json(202, jobs[id]!);
     }
     if (path == '/api/try-ons') return _json(200, jobs.values.toList().reversed.toList());
@@ -101,12 +103,14 @@ class FakeServer {
     return _json(200, job);
   }
 
-  Map<String, dynamic> _job(String id, String status, int garmentId) => {
+  Map<String, dynamic> _job(String id, String status, int? garmentId) => {
         'jobId': id,
         'status': status,
         'errorCode': null,
         'rating': null,
-        'garment': garments.firstWhere((g) => g['id'] == garmentId),
+        'garment': garmentId == null
+            ? {'id': null, 'name': null, 'category': null, 'imageUrl': '/api/try-ons/$id/garment', 'description': null, 'material': null}
+            : garments.firstWhere((g) => g['id'] == garmentId),
         'createdAt': '2026-12-01T03:00:00Z',
       };
 }

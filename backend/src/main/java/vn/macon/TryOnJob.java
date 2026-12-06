@@ -24,7 +24,8 @@ class TryOnJob {
     @Column(nullable = false)
     Long userId;
 
-    @ManyToOne(optional = false)
+    /** Null when the user uploaded their own garment photo (stored per job, see TryOnService.garmentUpload). */
+    @ManyToOne
     Garment garment;
 
     @Enumerated(EnumType.STRING)
@@ -34,7 +35,7 @@ class TryOnJob {
     @Column(nullable = false, length = 100)
     String idempotencyKey;
 
-    /** SHA-256 of the uploaded bytes plus the garment id; detects key reuse for a different request. */
+    /** SHA-256 of the person photo plus the garment id or a hash of the uploaded garment photo; detects key reuse for a different request. */
     @Column(nullable = false, length = 100)
     String requestHash;
 
@@ -54,7 +55,10 @@ class TryOnJob {
                Rating rating) {}
 
     Dto dto() {
-        return new Dto(id, status, errorCode, garment.dto(), createdAt, updatedAt,
+        // An uploaded garment has no catalog entry: only an image, served to the owner. The app supplies the label.
+        Garment.Dto shown = garment != null ? garment.dto()
+                : new Garment.Dto(null, null, null, "/api/try-ons/" + id + "/garment", null, null);
+        return new Dto(id, status, errorCode, shown, createdAt, updatedAt,
                 status == Status.COMPLETED ? "/api/try-ons/" + id + "/result" : null, rating);
     }
 }

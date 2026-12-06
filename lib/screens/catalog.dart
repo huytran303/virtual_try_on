@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../api.dart';
 import '../app_state.dart';
 import '../common.dart';
+import '../validators.dart';
 import 'account.dart';
 import 'auth.dart';
+import 'confirm.dart';
 import 'detail.dart';
 import 'history.dart';
 import 'photo.dart';
@@ -20,6 +24,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
   List<Garment>? _garments;
   String? _error;
   String? _category; // null = all
+  bool _pickingGarment = false;
 
   @override
   void initState() {
@@ -46,6 +51,44 @@ class _CatalogScreenState extends State<CatalogScreen> {
       context,
     ).push(MaterialPageRoute(builder: (_) => GarmentScreen(garment: garment)));
     _load(); // the catalog may have changed while the user was away (e.g. a garment was hidden)
+  }
+
+  /// The reason the app exists: a garment seen online, saved or screenshotted, tried on the user's own photo.
+  Future<void> _uploadGarment() async {
+    if (_pickingGarment) return;
+    _pickingGarment = true;
+    String? error;
+    try {
+      // Resizing makes the picker re-encode to JPEG, as on the photo screen.
+      final file = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 2048,
+        maxHeight: 2048,
+        imageQuality: 90,
+      );
+      if (file == null) return; // cancelled
+      final bytes = await file.readAsBytes();
+      error = await validatePhoto(bytes);
+      if (error == null) app.setGarmentPhoto(bytes);
+    } on PlatformException catch (e) {
+      error = e.code == 'photo_access_denied' ? 'PHOTOS_DENIED' : 'PICKER_FAILED';
+    } catch (_) {
+      error = 'PICKER_FAILED';
+    } finally {
+      _pickingGarment = false;
+    }
+    if (!mounted) return;
+    if (error != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(errorMessage(error))));
+      return;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) =>
+            app.photo == null ? const PhotoScreen() : const ConfirmScreen(),
+      ),
+    );
   }
 
   Future<void> _openHistory() async {
@@ -88,6 +131,11 @@ class _CatalogScreenState extends State<CatalogScreen> {
             ),
           ],
         ),
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: _uploadGarment,
+          icon: const Icon(Icons.add_photo_alternate_outlined),
+          label: const Text('Thử áo của bạn'),
+        ),
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -113,6 +161,14 @@ class _CatalogScreenState extends State<CatalogScreen> {
               ),
             ),
             if (app.photo != null) _photoBanner(context),
+            // The catalog is demo material; the real use is trying on a garment the user found elsewhere.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+              child: Text(
+                'Áo mẫu để thử nhanh',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
             Expanded(child: _body(context)),
           ],
         ),
@@ -202,7 +258,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
     return RefreshIndicator(
       onRefresh: _load,
       child: GridView.builder(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 96), // room for the upload button
         gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
           maxCrossAxisExtent: 260,
           mainAxisSpacing: 16,

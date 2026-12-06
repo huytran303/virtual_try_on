@@ -26,6 +26,8 @@ class ApiException implements Exception {
   String toString() => 'ApiException($code)';
 }
 
+const ownGarmentLabel = 'Áo của bạn';
+
 class Garment {
   const Garment({
     required this.id,
@@ -38,15 +40,16 @@ class Garment {
 
   factory Garment.fromJson(Map<String, dynamic> json, String baseUrl) =>
       Garment(
-        id: json['id'] as int,
-        name: json['name'] as String,
-        category: json['category'] as String,
+        // A garment photo the user uploaded has no catalog entry: no id, name or category.
+        id: json['id'] as int?,
+        name: json['name'] as String? ?? ownGarmentLabel,
+        category: json['category'] as String? ?? '',
         imageUrl: '$baseUrl${json['imageUrl']}',
         description: json['description'] as String?,
         material: json['material'] as String?,
       );
 
-  final int id;
+  final int? id;
   final String name;
   final String category;
   final String imageUrl;
@@ -112,6 +115,9 @@ class Api {
 
   /// Called when the server no longer accepts [token] (expired or revoked session).
   void Function()? onUnauthenticated;
+
+  /// For images that only their owner may load (see GarmentImage).
+  Map<String, String> get authHeaders => _auth;
 
   Map<String, String> get _auth =>
       token == null ? {} : {'Authorization': 'Bearer $token'};
@@ -199,16 +205,17 @@ class Api {
   }
 
   /// Sending the same [idempotencyKey] with the same photo and garment returns the job that already exists,
-  /// so it is safe to call this again after a timeout.
+  /// so it is safe to call this again after a timeout. The garment is a catalog [garmentId] or the user's
+  /// own [garmentPhoto].
   Future<TryOnJob> createTryOn(
     Uint8List photo,
-    int garmentId,
-    String idempotencyKey,
-  ) async {
+    int? garmentId,
+    String idempotencyKey, {
+    Uint8List? garmentPhoto,
+  }) async {
     final response = await _guard(() async {
       final request = http.MultipartRequest('POST', _uri('/api/try-ons'))
         ..headers.addAll({..._auth, 'Idempotency-Key': idempotencyKey})
-        ..fields['garmentId'] = '$garmentId'
         ..files.add(
           http.MultipartFile.fromBytes(
             'personImage',
@@ -216,6 +223,17 @@ class Api {
             filename: 'person.jpg',
           ),
         );
+      if (garmentPhoto != null) {
+        request.files.add(
+          http.MultipartFile.fromBytes(
+            'garmentImage',
+            garmentPhoto,
+            filename: 'garment.jpg',
+          ),
+        );
+      } else {
+        request.fields['garmentId'] = '$garmentId';
+      }
       return http.Response.fromStream(await _client.send(request));
     }, uploadTimeout);
     return TryOnJob.fromJson(_json(response) as Map<String, dynamic>, baseUrl);

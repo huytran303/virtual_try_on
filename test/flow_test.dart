@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:virtual_try_on/api.dart';
 import 'package:virtual_try_on/app_state.dart';
 import 'package:virtual_try_on/main.dart';
+import 'package:virtual_try_on/screens/catalog.dart';
+import 'package:virtual_try_on/screens/confirm.dart';
 
 import 'fake_server.dart';
 
@@ -114,6 +116,35 @@ void main() {
     expect(server.created[1]['key'], isNot(server.created[0]['key']), reason: 'a different garment is a new request');
     await wait(tester, 5);
     expect(find.text('Kết quả'), findsOneWidget);
+  });
+
+  testWidgets('own garment photo: sent instead of a catalog garment, labelled "Áo của bạn" through to history',
+      (tester) async {
+    await start(tester);
+    expect(find.text('Thử áo của bạn'), findsOneWidget);
+    await signInFromCatalog(tester);
+    // Both pickers are platform plugins; provide their output directly and open the step the upload button leads to.
+    app.setPhoto(tinyPng);
+    app.selectGarment(Garment.fromJson(FakeServer.garments.first, 'http://test'));
+    app.setGarmentPhoto(tinyPng);
+    expect(app.garment, isNull, reason: 'the upload replaces the catalog choice');
+    Navigator.of(tester.element(find.byType(CatalogScreen)))
+        .push(MaterialPageRoute(builder: (_) => const ConfirmScreen()));
+    await tester.pumpAndSettle();
+    expect(find.text('Áo của bạn'), findsOneWidget);
+
+    await tester.tap(find.text('Thử áo này'));
+    await wait(tester);
+    expect(server.created.single['garmentId'], 'upload');
+    await wait(tester, 5);
+    expect(find.text('Kết quả'), findsOneWidget);
+    expect(find.text('Áo của bạn'), findsOneWidget);
+
+    await tester.tap(find.text('Thử áo khác'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Lịch sử thử đồ'));
+    await wait(tester);
+    expect(find.text('Áo của bạn'), findsOneWidget);
   });
 
   testWidgets('expired session mid-submit: log in again and the same request goes through once', (tester) async {

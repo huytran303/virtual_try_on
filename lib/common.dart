@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'app_state.dart';
+
 const categoryLabels = {'TSHIRT': 'Áo thun', 'SHIRT': 'Sơ mi', 'POLO': 'Polo'};
 
 const ratingLabels = {'OK': 'Ổn', 'NOT_OK': 'Không ổn'};
@@ -46,7 +48,7 @@ String errorMessage(String code) => switch (code) {
   'CAMERA_UNAVAILABLE' =>
     'Không mở được camera trên thiết bị này. Hãy chọn ảnh từ thư viện.',
   'PICKER_FAILED' => 'Không lấy được ảnh. Hãy thử lại.',
-  'GARMENT_REQUIRED' => 'Bạn chưa chọn áo. Quay lại danh mục để chọn một mẫu.',
+  'GARMENT_REQUIRED' => 'Bạn chưa chọn áo. Quay lại để chọn một mẫu hoặc tải ảnh áo của bạn.',
   'GARMENT_NOT_FOUND' || 'GARMENT_UNAVAILABLE' || 'GARMENT_IMAGE_MISSING' =>
     'Mẫu áo này hiện không còn trong danh mục. Hãy chọn mẫu khác.',
   'IDEMPOTENCY_KEY_REUSED' || 'IDEMPOTENCY_KEY_REQUIRED' =>
@@ -131,7 +133,8 @@ class PhotoFrame extends StatelessWidget {
   }
 }
 
-/// Catalog reference image with a clear fallback when the file is missing or cannot be loaded.
+/// Garment reference image with a clear fallback when the file is missing or cannot be loaded.
+/// Catalog images are public; a garment photo uploaded by the user sits behind the API and needs the session.
 class GarmentImage extends StatelessWidget {
   const GarmentImage(this.url, {super.key});
 
@@ -141,6 +144,7 @@ class GarmentImage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Image.network(
       url,
+      headers: url.contains('/api/') ? app.api.authHeaders : null,
       fit: BoxFit.cover,
       errorBuilder: (context, error, stack) => Center(
         child: Icon(

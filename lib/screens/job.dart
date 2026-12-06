@@ -405,7 +405,8 @@ class _JobScreenState extends State<JobScreen> {
 
   Widget _failed(TryOnJob job) {
     final original = _original;
-    final canRetry = app.photo != null && app.garment != null;
+    final canRetry =
+        app.photo != null && (app.garment != null || app.garmentPhoto != null);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

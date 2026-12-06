@@ -24,6 +24,9 @@ class AppState extends ChangeNotifier {
   /// The photo guide and processing notice were accepted on this device.
   bool guideAccepted = false;
   Garment? garment;
+
+  /// The user's own photo of a garment (e.g. saved from a shop page); set instead of [garment].
+  Uint8List? garmentPhoto;
   Uint8List? photo;
 
   /// Idempotency key for the current photo + garment pair. It is reused when the same submit is resent
@@ -80,6 +83,7 @@ class AppState extends ChangeNotifier {
   Future<void> forgetAccount() async {
     api.token = null;
     photo = null;
+    garmentPhoto = null;
     originals.clear();
     newAttempt();
     await _clearStored();
@@ -99,6 +103,14 @@ class AppState extends ChangeNotifier {
 
   void selectGarment(Garment value) {
     garment = value;
+    garmentPhoto = null;
+    newAttempt();
+    notifyListeners();
+  }
+
+  void setGarmentPhoto(Uint8List value) {
+    garmentPhoto = value;
+    garment = null;
     newAttempt();
     notifyListeners();
   }

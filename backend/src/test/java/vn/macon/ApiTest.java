@@ -207,6 +207,49 @@ class ApiTest {
         mvc.perform(get("/api/try-ons/not-a-uuid").header("Authorization", bearer(owner))).andExpect(status().isNotFound());
     }
 
+    @Test
+    void uploadedGarmentPhotoIsUsedAndStaysPrivateToItsOwner() throws Exception {
+        String owner = register(), stranger = register();
+        byte[][] seen = new byte[1][];
+        provider.behavior = (person, garment) -> {
+            seen[0] = garment;
+            return person;
+        };
+        var request = multipart("/api/try-ons")
+                .file(new MockMultipartFile("personImage", "me.jpg", "image/jpeg", jpeg(300, 400)))
+                .file(new MockMultipartFile("garmentImage", "shirt.png", "image/png", TestImages.image("png", 320, 260)))
+                .header("Idempotency-Key", "own-1").header("Authorization", bearer(owner));
+        String jobId = read(mvc.perform(request).andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.garment.id").isEmpty()), "$.jobId");
+        assertEquals("COMPLETED", awaitFinished(owner, jobId));
+
+        // The provider got the uploaded photo, re-encoded as JPEG like every other upload.
+        Path stored = service.garmentUpload(UUID.fromString(jobId));
+        assertArrayEquals(Files.readAllBytes(stored), seen[0]);
+        assertEquals((byte) 0xFF, seen[0][0]);
+
+        String url = "/api/try-ons/" + jobId + "/garment";
+        mvc.perform(get("/api/try-ons/" + jobId).header("Authorization", bearer(owner)))
+                .andExpect(jsonPath("$.garment.imageUrl").value(url));
+        mvc.perform(get(url).header("Authorization", bearer(owner)))
+                .andExpect(status().isOk()).andExpect(content().contentType(MediaType.IMAGE_JPEG));
+        mvc.perform(get(url).header("Authorization", bearer(stranger))).andExpect(status().isNotFound());
+        mvc.perform(get(url)).andExpect(status().isUnauthorized());
+
+        // Same key with another garment photo is a different request; a bad garment photo is rejected like a bad person photo.
+        expectError(multipart("/api/try-ons")
+                .file(new MockMultipartFile("personImage", "me.jpg", "image/jpeg", jpeg(300, 400)))
+                .file(new MockMultipartFile("garmentImage", "other.jpg", "image/jpeg", jpeg(321, 260)))
+                .header("Idempotency-Key", "own-1").header("Authorization", bearer(owner)), 409, "IDEMPOTENCY_KEY_REUSED");
+        expectError(multipart("/api/try-ons")
+                .file(new MockMultipartFile("personImage", "me.jpg", "image/jpeg", jpeg(300, 400)))
+                .file(new MockMultipartFile("garmentImage", "tiny.jpg", "image/jpeg", jpeg(100, 100)))
+                .header("Idempotency-Key", "own-2").header("Authorization", bearer(owner)), 400, "IMAGE_TOO_SMALL");
+
+        mvc.perform(delete("/api/try-ons/" + jobId).header("Authorization", bearer(owner))).andExpect(status().isNoContent());
+        assertFalse(Files.exists(stored));
+    }
+
     // ---- invalid uploads and catalog edge cases ----
 
     @Test
@@ -229,7 +272,7 @@ class ApiTest {
         expectError(tryOn(token, "k", jpeg(300, 400), 999_999), 404, "GARMENT_NOT_FOUND");
         expectError(tryOn(token, "k", jpeg(300, 400), "abc"), 404, "GARMENT_NOT_FOUND");
 
-        Garment hidden = new Garment("Hidden", Garment.Category.POLO, "polo-gray.jpg");
+        Garment hidden = new Garment("Hidden", Garment.Category.POLO, "polo-green.jpg");
         hidden.active = false;
         garments.save(hidden);
         expectError(tryOn(token, "k", jpeg(300, 400), hidden.id), 409, "GARMENT_UNAVAILABLE");
@@ -393,7 +436,7 @@ class ApiTest {
                 .andExpect(jsonPath("$[0].material").isNotEmpty());
 
         // A row from before the columns existed (ddl-auto adds them as NULL) gets the seed text on the next start.
-        Garment old = garments.save(new Garment("Polo xám", Garment.Category.POLO, "polo-gray.jpg"));
+        Garment old = garments.save(new Garment("Polo xám", Garment.Category.POLO, "polo-green.jpg"));
         garmentController.seedGarments().run();
         Garment filled = garments.findById(old.id).orElseThrow();
         assertNotNull(filled.description);

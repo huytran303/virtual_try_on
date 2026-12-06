@@ -36,7 +36,12 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
       // The same key is sent on every retry of this photo + garment, so the server never creates a second job.
       final job = await withAuth(
         context,
-        () => app.api.createTryOn(app.photo!, app.garment!.id, app.attemptKey),
+        () => app.api.createTryOn(
+          app.photo!,
+          app.garment?.id,
+          app.attemptKey,
+          garmentPhoto: app.garmentPhoto,
+        ),
       );
       if (job == null || !mounted) {
         return; // login was cancelled; inputs stay as they are
@@ -59,14 +64,16 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final garment = app.garment, photo = app.photo;
-    if (garment == null || photo == null) {
+    final garmentPhoto = app.garmentPhoto;
+    final hasGarment = garment != null || garmentPhoto != null;
+    if (!hasGarment || photo == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Xác nhận thử đồ')),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: ErrorNote(
-              garment == null ? 'GARMENT_REQUIRED' : 'IMAGE_REQUIRED',
+              hasGarment ? 'IMAGE_REQUIRED' : 'GARMENT_REQUIRED',
             ),
           ),
         ),
@@ -91,10 +98,15 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: _Labeled(
-                        garment.name,
-                        GarmentImage(garment.imageUrl),
-                      ),
+                      child: garmentPhoto != null
+                          ? _Labeled(
+                              ownGarmentLabel,
+                              Image.memory(garmentPhoto, fit: BoxFit.cover),
+                            )
+                          : _Labeled(
+                              garment!.name,
+                              GarmentImage(garment.imageUrl),
+                            ),
                     ),
                   ],
                 ),

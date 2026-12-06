@@ -271,7 +271,7 @@ class GuideScreen extends StatelessWidget {
                     const Text(
                       '• Ảnh được gửi lên máy chủ của ứng dụng và dịch vụ AI chỉ để tạo ảnh thử đồ.\n'
                       '• Máy chủ xóa ảnh gốc ngay khi lượt thử hoàn tất hoặc thất bại, chậm nhất sau 1 giờ.\n'
-                      '• Ảnh kết quả được lưu trong Lịch sử đến khi bạn xóa lượt thử hoặc xóa tài khoản.\n'
+                      '• Ảnh kết quả và ảnh áo bạn tải lên được lưu trong Lịch sử đến khi bạn xóa lượt thử hoặc xóa tài khoản.\n'
                       '• Ảnh gốc chỉ được giữ trên điện thoại trong lúc mở ứng dụng, để bạn so sánh trước và sau.',
                     ),
                   ],

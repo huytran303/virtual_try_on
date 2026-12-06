@@ -29,9 +29,11 @@ class TryOnController {
             @AuthenticationPrincipal Long userId,
             @RequestHeader(value = "Idempotency-Key", required = false) String key,
             @RequestPart(value = "personImage", required = false) MultipartFile personImage,
+            @RequestPart(value = "garmentImage", required = false) MultipartFile garmentImage,
             @RequestParam(value = "garmentId", required = false) String garmentId) throws IOException {
         byte[] raw = personImage == null ? null : personImage.getBytes();
-        return ResponseEntity.accepted().body(service.create(userId, key, raw, garmentId).dto());
+        byte[] garmentRaw = garmentImage == null ? null : garmentImage.getBytes();
+        return ResponseEntity.accepted().body(service.create(userId, key, raw, garmentId, garmentRaw).dto());
     }
 
     @GetMapping
@@ -51,6 +53,15 @@ class TryOnController {
         if (job.status != TryOnJob.Status.COMPLETED || !Files.exists(file)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "RESULT_NOT_AVAILABLE");
         }
+        return ResponseEntity.ok().contentType(MediaType.IMAGE_JPEG)
+                .cacheControl(CacheControl.noStore()).body(Files.readAllBytes(file));
+    }
+
+    /** The garment photo the owner uploaded for this job; catalog garments are served from /garments instead. */
+    @GetMapping("/{jobId}/garment")
+    ResponseEntity<byte[]> garment(@AuthenticationPrincipal Long userId, @PathVariable String jobId) throws IOException {
+        Path file = service.garmentUpload(owned(userId, jobId).id);
+        if (!Files.exists(file)) throw new ApiException(HttpStatus.NOT_FOUND, "GARMENT_IMAGE_MISSING");
         return ResponseEntity.ok().contentType(MediaType.IMAGE_JPEG)
                 .cacheControl(CacheControl.noStore()).body(Files.readAllBytes(file));
     }
