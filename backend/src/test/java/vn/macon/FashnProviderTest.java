@@ -114,4 +114,16 @@ class FashnProviderTest {
         finalStatus = "{\"id\":\"p1\",\"status\":\"weird\"}";
         assertEquals("PROVIDER_BAD_RESPONSE", failureCode());
     }
+
+    @Test
+    void usesAutoForAnOutfitAndChainsTwoPredictionsForSeparates() throws Exception {
+        provider.tryOn(new byte[]{1}, new byte[]{2}, TryOnJob.Scope.OUTFIT, null);
+        assertEquals("auto", new JsonMapper().readTree(runBody.get()).path("inputs").path("category").asString());
+        assertEquals(1, runCalls.get());
+        provider.tryOn(new byte[]{1}, new byte[]{2}, TryOnJob.Scope.SEPARATES, new byte[]{3});
+        var inputs = new JsonMapper().readTree(runBody.get()).path("inputs");
+        assertEquals("bottoms", inputs.path("category").asString());
+        assertEquals("data:image/jpeg;base64,UkVTVUxU", inputs.path("model_image").asString());
+        assertEquals(3, runCalls.get());
+    }
 }

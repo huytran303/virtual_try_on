@@ -50,7 +50,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       builder: (context) => AlertDialog(
         title: const Text('Xóa lượt thử này?'),
         content: Text(
-          'Ảnh thử "${job.garment.name}" sẽ bị xóa khỏi máy chủ và không khôi phục được.',
+          'Ảnh thử "${job.displayName}" sẽ bị xóa khỏi máy chủ và không khôi phục được.',
         ),
         actions: [
           TextButton(
@@ -153,24 +153,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: Row(
-            children: [
-              for (final entry in <String?, String>{
-                null: 'Tất cả',
-                ...ratingLabels,
-              }.entries)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(entry.value),
-                    selected: _rating == entry.key,
-                    onSelected: (_) => setState(() => _rating = entry.key),
-                  ),
-                ),
-            ],
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          child: FilterStrip(
+            labels: ratingLabels,
+            selected: _rating,
+            onChanged: (value) => setState(() => _rating = value),
           ),
         ),
         Expanded(
@@ -189,7 +177,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 : ListView.separated(
                     padding: const EdgeInsets.all(16),
                     itemCount: visible.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 12),
+                    separatorBuilder: (_, _) => const Divider(height: 24),
                     itemBuilder: (context, i) => _row(context, visible[i]),
                   ),
           ),
@@ -207,19 +195,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
         ? (scheme.errorContainer, scheme.onErrorContainer)
         : (scheme.secondaryContainer, scheme.onSecondaryContainer);
     return Material(
-      color: scheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(20),
-      clipBehavior: Clip.antiAlias,
+      color: scheme.surface,
       child: InkWell(
         onTap: () => _open(job),
         child: Padding(
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.symmetric(vertical: 4),
           child: Row(
             children: [
               SizedBox(
                 width: 60,
                 height: 80,
-                child: PhotoFrame(child: GarmentImage(job.garment.imageUrl)),
+                child: PhotoFrame(child: JobGarmentImage(job)),
               ),
               if (job.completed) ...[
                 const SizedBox(width: 8),
@@ -254,7 +240,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      job.garment.name,
+                      job.displayName,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleSmall,
@@ -311,7 +297,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
     decoration: BoxDecoration(
       color: background,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(4),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,

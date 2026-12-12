@@ -41,7 +41,12 @@ class GarmentScreen extends StatelessWidget {
                   children: [
                     SizedBox(
                       height: MediaQuery.sizeOf(context).height * 0.45,
-                      child: PhotoFrame(child: GarmentImage(garment.imageUrl)),
+                      child: PhotoFrame(
+                        child: Hero(
+                          tag: garment,
+                          child: GarmentImage(garment.imageUrl),
+                        ),
+                      ),
                     ),
                     const SizedBox(height: 16),
                     Text(garment.name, style: theme.textTheme.titleLarge),

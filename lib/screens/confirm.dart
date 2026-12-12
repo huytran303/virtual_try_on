@@ -41,6 +41,8 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
           app.garment?.id,
           app.attemptKey,
           garmentPhoto: app.garmentPhoto,
+          scope: app.scope,
+          bottomPhoto: app.bottomPhoto,
         ),
       );
       if (job == null || !mounted) {
@@ -88,25 +90,78 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
-                child: Row(
+                child: ListView(
                   children: [
-                    Expanded(
-                      child: _Labeled(
-                        'Ảnh của bạn',
-                        Image.memory(photo, fit: BoxFit.cover),
-                      ),
+                    const SizedBox(height: 16),
+                    Text(
+                      app.needsFullBody
+                          ? 'Kiểm tra ảnh toàn thân'
+                          : 'Kiểm tra ảnh và áo',
+                      style: theme.textTheme.titleLarge,
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: garmentPhoto != null
-                          ? _Labeled(
-                              ownGarmentLabel,
-                              Image.memory(garmentPhoto, fit: BoxFit.cover),
-                            )
-                          : _Labeled(
-                              garment!.name,
-                              GarmentImage(garment.imageUrl),
+                    const SizedBox(height: 18),
+                    Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 480),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: _Labeled(
+                                'Ảnh của bạn',
+                                Image.memory(photo, fit: BoxFit.contain),
+                                'Đổi ảnh',
+                                _submitting
+                                    ? null
+                                    : () => Navigator.of(context)
+                                          .pushReplacement(
+                                            MaterialPageRoute(
+                                              builder: (_) =>
+                                                  const PhotoScreen(),
+                                            ),
+                                          ),
+                              ),
                             ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _Labeled(
+                                garmentPhoto != null
+                                    ? app.scope.label
+                                    : garment!.name,
+                                app.bottomPhoto != null
+                                    ? Column(
+                                        children: [
+                                          Expanded(
+                                            child: Image.memory(
+                                              garmentPhoto!,
+                                              fit: BoxFit.contain,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Expanded(
+                                            child: Image.memory(
+                                              app.bottomPhoto!,
+                                              fit: BoxFit.contain,
+                                            ),
+                                          ),
+                                        ],
+                                      )
+                                    : garmentPhoto != null
+                                    ? Image.memory(
+                                        garmentPhoto,
+                                        fit: BoxFit.contain,
+                                      )
+                                    : GarmentImage(garment!.imageUrl),
+                                app.needsFullBody ? 'Đổi đồ' : 'Đổi áo',
+                                _submitting
+                                    ? null
+                                    : () => Navigator.of(context)
+                                          .popUntil((route) => route.isFirst),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -143,36 +198,12 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
                             Text('Đang gửi ảnh…'),
                           ],
                         )
-                      : Text(_error == null ? 'Thử áo này' : 'Thử lại'),
+                      : Text(
+                          _error == null
+                              ? (app.needsFullBody ? 'Thử đồ' : 'Thử áo này')
+                              : 'Thử lại',
+                        ),
                 ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: _submitting
-                          ? null
-                          : () => Navigator.of(context).pushReplacement(
-                              MaterialPageRoute(
-                                builder: (_) => const PhotoScreen(),
-                              ),
-                            ),
-                      child: const Text('Đổi ảnh'),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: _submitting
-                          ? null
-                          : () =>
-                                Navigator.of(context)
-                                    .popUntil((route) => route.isFirst),
-                      child: const Text('Đổi áo'),
-                    ),
-                  ),
-                ],
-              ),
             ],
           ),
         ),
@@ -182,7 +213,9 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
 }
 
 class _Labeled extends StatelessWidget {
-  const _Labeled(this.label, this.image);
+  const _Labeled(this.label, this.image, this.action, this.onChange);
+  final String action;
+  final VoidCallback? onChange;
 
   final String label;
   final Widget image;
@@ -190,21 +223,16 @@ class _Labeled extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: SizedBox(
-            width: double.infinity,
-            child: PhotoFrame(child: image),
-          ),
-        ),
-        const SizedBox(height: 8),
+        AspectRatio(aspectRatio: .72, child: PhotoFrame(child: image)),
+        const SizedBox(height: 10),
         Text(
           label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: Theme.of(context).textTheme.titleSmall,
         ),
+        TextButton(onPressed: onChange, child: Text(action)),
       ],
     );
   }

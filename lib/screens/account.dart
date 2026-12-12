@@ -49,7 +49,6 @@ class _AccountScreenState extends State<AccountScreen> {
               onChanged: (value) => password = value,
               decoration: const InputDecoration(
                 labelText: 'Nhập mật khẩu để xác nhận',
-                border: OutlineInputBorder(),
               ),
             ),
           ],
@@ -240,7 +239,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       InputDecoration(
         labelText: label,
         helperText: helper,
-        border: const OutlineInputBorder(),
+
         errorText: error == null ? null : errorMessage(error),
         errorMaxLines: 3,
       );

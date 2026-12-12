@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'api.dart';
 import 'app_state.dart';
 
 const categoryLabels = {'TSHIRT': 'Áo thun', 'SHIRT': 'Sơ mi', 'POLO': 'Polo'};
@@ -48,7 +49,8 @@ String errorMessage(String code) => switch (code) {
   'CAMERA_UNAVAILABLE' =>
     'Không mở được camera trên thiết bị này. Hãy chọn ảnh từ thư viện.',
   'PICKER_FAILED' => 'Không lấy được ảnh. Hãy thử lại.',
-  'GARMENT_REQUIRED' => 'Bạn chưa chọn áo. Quay lại để chọn một mẫu hoặc tải ảnh áo của bạn.',
+  'GARMENT_REQUIRED' =>
+    'Bạn chưa chọn áo. Quay lại để chọn một mẫu hoặc tải ảnh áo của bạn.',
   'GARMENT_NOT_FOUND' || 'GARMENT_UNAVAILABLE' || 'GARMENT_IMAGE_MISSING' =>
     'Mẫu áo này hiện không còn trong danh mục. Hãy chọn mẫu khác.',
   'IDEMPOTENCY_KEY_REUSED' || 'IDEMPOTENCY_KEY_REQUIRED' =>
@@ -61,7 +63,7 @@ String errorMessage(String code) => switch (code) {
   'RATING_INVALID' => 'Đánh giá chưa hợp lệ. Hãy chọn "Ổn" hoặc "Không ổn".',
   'RESULT_NOT_AVAILABLE' =>
     'Ảnh kết quả không còn trên máy chủ. Bạn có thể thử lại mẫu áo này.',
-  'NO_PERSON_DETECTED' => 'AI chưa nhận ra người trong ảnh. Hãy dùng ảnh một người, đủ sáng, thấy rõ thân trên rồi thử lại.',
+  'NO_PERSON_DETECTED' => 'AI chưa nhận ra người trong ảnh. Hãy dùng ảnh một người, đủ sáng, thấy rõ vùng cần thử đồ rồi thử lại.',
   'IMAGE_REJECTED' =>
     'AI không xử lý được ảnh này. Hãy đổi ảnh khác rồi thử lại.',
   'CONTENT_REJECTED' => 'Ảnh không phù hợp để thử đồ. Hãy đổi ảnh khác.',
@@ -124,7 +126,7 @@ class PhotoFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(6),
       child: ColoredBox(
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
         child: child,
@@ -145,7 +147,9 @@ class GarmentImage extends StatelessWidget {
     return Image.network(
       url,
       headers: url.contains('/api/') ? app.api.authHeaders : null,
-      fit: BoxFit.cover,
+      fit: BoxFit.contain,
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      colorBlendMode: BlendMode.multiply,
       errorBuilder: (context, error, stack) => Center(
         child: Icon(
           Icons.checkroom,
@@ -154,6 +158,86 @@ class GarmentImage extends StatelessWidget {
           semanticLabel: 'Chưa có ảnh',
         ),
       ),
+    );
+  }
+}
+
+class FilterStrip extends StatelessWidget {
+  const FilterStrip({
+    super.key,
+    required this.labels,
+    required this.selected,
+    required this.onChanged,
+  });
+  final Map<String, String> labels;
+  final String? selected;
+  final ValueChanged<String?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final entry in <String?, String>{
+            null: 'Tất cả',
+            ...labels,
+          }.entries)
+            Padding(
+              padding: const EdgeInsets.only(right: 20),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      color: entry.key == selected
+                          ? colors.primary
+                          : Colors.transparent,
+                      width: 2,
+                    ),
+                  ),
+                ),
+                child: ChoiceChip(
+                  selected: entry.key == selected,
+                  onSelected: (_) => onChanged(entry.key),
+                  label: Text(entry.value),
+                  labelPadding: EdgeInsets.zero,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 3,
+                    vertical: 9,
+                  ),
+                  labelStyle: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: entry.key == selected
+                        ? colors.primary
+                        : colors.onSurfaceVariant,
+                  ),
+                  backgroundColor: Colors.transparent,
+                  selectedColor: Colors.transparent,
+                  side: BorderSide.none,
+                  showCheckmark: false,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class JobGarmentImage extends StatelessWidget {
+  const JobGarmentImage(this.job, {super.key});
+  final TryOnJob job;
+  @override
+  Widget build(BuildContext context) {
+    final first = GarmentImage(job.garment.imageUrl);
+    if (job.bottomUrl == null) return first;
+    return Column(
+      children: [
+        Expanded(child: first),
+        Expanded(child: GarmentImage(job.bottomUrl!)),
+      ],
     );
   }
 }

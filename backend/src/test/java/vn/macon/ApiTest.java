@@ -43,7 +43,7 @@ class ApiTest {
         final AtomicInteger calls = new AtomicInteger();
 
         @Override
-        public byte[] tryOn(byte[] person, byte[] garment) throws InterruptedException {
+        public byte[] tryOn(byte[] person, byte[] garment, TryOnJob.Scope scope, byte[] bottom) throws InterruptedException {
             calls.incrementAndGet();
             return behavior.run(person, garment);
         }
@@ -557,5 +557,31 @@ class ApiTest {
         release.countDown();
         assertEquals("FAILED", awaitFinished(owner, failing));
         rate(owner, failing, "OK").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("JOB_NOT_COMPLETED"));
+    }
+
+    @Test
+    void outfitRequiresBothReferencesAndProtectsTheSecondUpload() throws Exception {
+        String owner = register(), stranger = register();
+        var request = multipart("/api/try-ons")
+                .file(new MockMultipartFile("personImage", jpeg(300, 450)))
+                .file(new MockMultipartFile("garmentImage", jpeg(310, 310)))
+                .param("scope", "SEPARATES")
+                .header("Idempotency-Key", "set").header("Authorization", bearer(owner));
+        expectError(request, 400, "REQUEST_INVALID");
+        request.file(new MockMultipartFile("bottomImage", jpeg(330, 400)));
+        String id = read(mvc.perform(request).andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.scope").value("SEPARATES")), "$.jobId");
+        assertEquals("COMPLETED", awaitFinished(owner, id));
+        String url = "/api/try-ons/" + id + "/bottom";
+        mvc.perform(get(url).header("Authorization", bearer(owner))).andExpect(status().isOk());
+        mvc.perform(get(url).header("Authorization", bearer(stranger))).andExpect(status().isNotFound());
+        expectError(multipart("/api/try-ons")
+                .file(new MockMultipartFile("personImage", jpeg(300, 450)))
+                .file(new MockMultipartFile("garmentImage", jpeg(310, 310)))
+                .file(new MockMultipartFile("bottomImage", jpeg(350, 450)))
+                .param("scope", "SEPARATES")
+                .header("Idempotency-Key", "set").header("Authorization", bearer(owner)), 409, "IDEMPOTENCY_KEY_REUSED");
+        mvc.perform(delete("/api/try-ons/" + id).header("Authorization", bearer(owner))).andExpect(status().isNoContent());
+        assertFalse(Files.exists(service.bottomUpload(UUID.fromString(id))));
     }
 }

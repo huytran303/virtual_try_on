@@ -39,6 +39,11 @@ class TryOnJob {
     @Column(nullable = false, length = 100)
     String requestHash;
 
+    enum Scope { TOP, BOTTOM, OUTFIT, SEPARATES }
+
+    @Enumerated(EnumType.STRING)
+    Scope scope; // null for jobs created before outfit support
+
     String errorCode;
 
     @Enumerated(EnumType.STRING)
@@ -52,13 +57,15 @@ class TryOnJob {
     Instant updatedAt = Instant.now();
 
     record Dto(UUID jobId, Status status, String errorCode, Garment.Dto garment, Instant createdAt, Instant updatedAt, String resultUrl,
-               Rating rating) {}
+               Rating rating, Scope scope, String bottomUrl) {}
 
     Dto dto() {
         // An uploaded garment has no catalog entry: only an image, served to the owner. The app supplies the label.
         Garment.Dto shown = garment != null ? garment.dto()
                 : new Garment.Dto(null, null, null, "/api/try-ons/" + id + "/garment", null, null);
         return new Dto(id, status, errorCode, shown, createdAt, updatedAt,
-                status == Status.COMPLETED ? "/api/try-ons/" + id + "/result" : null, rating);
+                status == Status.COMPLETED ? "/api/try-ons/" + id + "/result" : null, rating,
+                scope == null ? Scope.TOP : scope,
+                scope == Scope.SEPARATES ? "/api/try-ons/" + id + "/bottom" : null);
     }
 }

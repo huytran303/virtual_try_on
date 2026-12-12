@@ -71,17 +71,30 @@ class TryOnService {
         return props.storageDir().resolve("garments").resolve(id + ".jpg");
     }
 
+    Path bottomUpload(UUID id) {
+        return props.storageDir().resolve("garments").resolve(id + "-bottom.jpg");
+    }
+
     /** The garment is either [garmentRaw], the user's own photo of it, or [garmentId] from the catalog. */
-    TryOnJob create(Long userId, String key, byte[] raw, String garmentId, byte[] garmentRaw) {
+    TryOnJob create(Long userId, String key, byte[] raw, String garmentId, byte[] garmentRaw,
+                    TryOnJob.Scope scope, byte[] bottomRaw) {
         if (key == null || key.isBlank() || key.length() > 100) throw new ApiException(HttpStatus.BAD_REQUEST, "IDEMPOTENCY_KEY_REQUIRED");
         if (raw == null) throw new ApiException(HttpStatus.BAD_REQUEST, "IMAGE_REQUIRED");
         boolean custom = garmentRaw != null;
+        if ((!custom && scope != TryOnJob.Scope.TOP) || (scope == TryOnJob.Scope.SEPARATES) != (bottomRaw != null)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "REQUEST_INVALID");
+        }
         if (!custom && (garmentId == null || garmentId.isBlank())) throw new ApiException(HttpStatus.BAD_REQUEST, "GARMENT_REQUIRED");
 
         // A replay of the same request returns the job it already created, before any other check can reject it.
         // Half of the garment hash keeps the value inside the 100-character column.
         String requestHash = AuthController.sha256(raw) + ":"
                 + (custom ? "u" + AuthController.sha256(garmentRaw).substring(0, 32) : garmentId.strip());
+        if (scope != TryOnJob.Scope.TOP) {
+            String inputs = scope + ":" + AuthController.sha256(raw) + ":" + AuthController.sha256(garmentRaw)
+                    + ":" + (bottomRaw == null ? "" : AuthController.sha256(bottomRaw));
+            requestHash = AuthController.sha256(inputs.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
         TryOnJob existing = jobs.findByUserIdAndIdempotencyKey(userId, key).orElse(null);
         if (existing != null) return replay(existing, requestHash);
 
@@ -101,25 +114,30 @@ class TryOnService {
         job.id = UUID.randomUUID();
         job.userId = userId;
         job.garment = garment;
+        job.scope = scope;
+        byte[] bottom = bottomRaw == null ? null : imageCheck.normalize(bottomRaw);
         job.idempotencyKey = key;
         job.requestHash = requestHash;
         try {
             Files.write(upload(job.id), normalized);
             if (custom) Files.write(garmentUpload(job.id), garmentNormalized);
+            if (bottom != null) Files.write(bottomUpload(job.id), bottom);
             jobs.saveAndFlush(job);
         } catch (DataIntegrityViolationException e) {
             // A concurrent request with the same key won the unique constraint; hand back its job.
             deleteQuietly(upload(job.id));
             deleteQuietly(garmentUpload(job.id));
+            deleteQuietly(bottomUpload(job.id));
             return replay(jobs.findByUserIdAndIdempotencyKey(userId, key).orElseThrow(() -> e), requestHash);
         } catch (IOException | RuntimeException e) {
             deleteQuietly(upload(job.id));
             deleteQuietly(garmentUpload(job.id));
+            deleteQuietly(bottomUpload(job.id));
             log.error("Could not create try-on job: {}", e.toString());
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "JOB_CREATE_FAILED");
         }
         Garment catalogGarment = garment;
-        workers.execute(() -> run(job.id, catalogGarment));
+        workers.execute(() -> run(job.id, catalogGarment, scope));
         return job;
     }
 
@@ -140,7 +158,7 @@ class TryOnService {
         return new ClassPathResource("static/garments/" + garment.imageFile);
     }
 
-    private void run(UUID id, Garment garment) {
+    private void run(UUID id, Garment garment, TryOnJob.Scope scope) {
         if (jobs.transition(id, Status.QUEUED, Status.PROCESSING, null, Instant.now()) == 0) return;
         String error = null;
         try {
@@ -153,7 +171,8 @@ class TryOnService {
                     garmentBytes = in.readAllBytes();
                 }
             }
-            Future<byte[]> call = providerCalls.submit(() -> provider.tryOn(person, garmentBytes));
+            byte[] bottom = scope == TryOnJob.Scope.SEPARATES ? Files.readAllBytes(bottomUpload(id)) : null;
+            Future<byte[]> call = providerCalls.submit(() -> provider.tryOn(person, garmentBytes, scope, bottom));
             try {
                 Files.write(result(id), call.get(props.jobTimeout().toMillis(), TimeUnit.MILLISECONDS));
             } catch (TimeoutException e) {
@@ -198,6 +217,7 @@ class TryOnService {
         deleteQuietly(result(job.id));
         deleteQuietly(upload(job.id));
         deleteQuietly(garmentUpload(job.id));
+        deleteQuietly(bottomUpload(job.id));
     }
 
     /** Backstop for jobs orphaned by a restart or crash, and for person photos that outlived their job. */

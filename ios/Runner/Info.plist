@@ -67,11 +67,13 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Chụp ảnh của bạn để thử áo.</string>
+	<string>Chụp ảnh của bạn để thử đồ.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Chọn ảnh của bạn từ thư viện để thử áo.</string>
+	<string>Chọn ảnh của bạn và trang phục từ thư viện để thử đồ.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Lưu ảnh thử đồ vào thư viện ảnh.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Kết nối với máy chủ trên máy Mac để tải danh mục và gửi ảnh thử đồ.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>

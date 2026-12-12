@@ -21,7 +21,7 @@ class MockProvider implements TryOnProvider {
     }
 
     @Override
-    public byte[] tryOn(byte[] personJpeg, byte[] garmentImage) throws InterruptedException {
+    public byte[] tryOn(byte[] personJpeg, byte[] garmentImage, TryOnJob.Scope scope, byte[] bottom) throws InterruptedException {
         Thread.sleep(props.mockDelay());
         try {
             BufferedImage person = ImageIO.read(new ByteArrayInputStream(personJpeg));
@@ -33,6 +33,12 @@ class MockProvider implements TryOnProvider {
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
 
             int gw = w / 3, gh = gw * garment.getHeight() / garment.getWidth(), margin = w / 30;
+            gh = Math.min(gh, h / 2);
+            if (bottom != null) {
+                BufferedImage pants = ImageIO.read(new ByteArrayInputStream(bottom));
+                int bh = Math.min(h / 2, gw * pants.getHeight() / pants.getWidth());
+                g.drawImage(pants, margin, h - bh - margin, gw, bh, null);
+            }
             g.setColor(Color.WHITE);
             g.fillRect(w - gw - margin - 4, h - gh - margin - 4, gw + 8, gh + 8);
             g.drawImage(garment, w - gw - margin, h - gh - margin, gw, gh, null);

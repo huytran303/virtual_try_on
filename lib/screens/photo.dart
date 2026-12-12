@@ -108,30 +108,40 @@ class _PhotoScreenState extends State<PhotoScreen> {
                           fit: BoxFit.contain,
                           semanticLabel: 'Ảnh bạn đã chọn',
                         )
-                      : Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.accessibility_new,
-                                size: 72,
-                                color: theme.colorScheme.outline,
-                              ),
-                              const SizedBox(height: 16),
-                              const _Tip(
-                                Icons.person_outline,
-                                'Chỉ một người trong ảnh',
-                              ),
-                              const _Tip(
-                                Icons.wb_sunny_outlined,
-                                'Đủ sáng, không bị ngược sáng',
-                              ),
-                              const _Tip(
-                                Icons.crop_portrait,
-                                'Thấy rõ thân trên, đứng thẳng',
-                              ),
-                            ],
+                      : Center(
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              children: [
+                                if (app.needsFullBody)
+                                  Icon(
+                                    Icons.accessibility_new,
+                                    size: 112,
+                                    color: theme.colorScheme.primary,
+                                  )
+                                else
+                                  CustomPaint(
+                                    size: const Size(144, 164),
+                                    painter: _PoseGuide(
+                                      theme.colorScheme.primary,
+                                    ),
+                                  ),
+                                const SizedBox(height: 24),
+                                Text(
+                                  app.needsFullBody
+                                      ? 'Chọn ảnh từ đầu đến chân'
+                                      : 'Chọn ảnh từ đầu đến hông',
+                                  textAlign: TextAlign.center,
+                                  style: theme.textTheme.titleMedium,
+                                ),
+                                const SizedBox(height: 8),
+                                const Text(
+                                  'Đứng thẳng, nhìn về phía trước.\nChọn ảnh đủ sáng và chỉ có mình bạn.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(height: 1.55),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                 ),
@@ -145,7 +155,9 @@ class _PhotoScreenState extends State<PhotoScreen> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Text(
-                    'Ảnh nên có một người, đủ sáng và thấy rõ thân trên.',
+                    app.needsFullBody
+                        ? 'Chọn ảnh đủ sáng, thấy rõ cả chân và bàn chân.'
+                        : 'Ảnh nên có một người, đủ sáng và thấy rõ thân trên.',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodySmall,
                   ),
@@ -257,9 +269,11 @@ class GuideScreen extends StatelessWidget {
                       Icons.wb_sunny_outlined,
                       'Đủ sáng, không bị ngược sáng',
                     ),
-                    const _Tip(
+                    _Tip(
                       Icons.crop_portrait,
-                      'Thấy rõ thân trên, từ đầu đến hông',
+                      app.needsFullBody
+                          ? 'Thấy rõ toàn thân từ đầu đến chân'
+                          : 'Thấy rõ thân trên, từ đầu đến hông',
                     ),
                     const _Tip(Icons.person_outline, 'Chỉ một người trong ảnh'),
                     const SizedBox(height: 20),
@@ -271,7 +285,7 @@ class GuideScreen extends StatelessWidget {
                     const Text(
                       '• Ảnh được gửi lên máy chủ của ứng dụng và dịch vụ AI chỉ để tạo ảnh thử đồ.\n'
                       '• Máy chủ xóa ảnh gốc ngay khi lượt thử hoàn tất hoặc thất bại, chậm nhất sau 1 giờ.\n'
-                      '• Ảnh kết quả và ảnh áo bạn tải lên được lưu trong Lịch sử đến khi bạn xóa lượt thử hoặc xóa tài khoản.\n'
+                      '• Ảnh kết quả và ảnh trang phục bạn tải lên được lưu trong Lịch sử đến khi bạn xóa lượt thử hoặc xóa tài khoản.\n'
                       '• Ảnh gốc chỉ được giữ trên điện thoại trong lúc mở ứng dụng, để bạn so sánh trước và sau.',
                     ),
                   ],
@@ -291,4 +305,56 @@ class GuideScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+class _PoseGuide extends CustomPainter {
+  const _PoseGuide(this.color);
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final line = Paint()
+      ..color = color
+      ..strokeWidth = 2
+      ..style = PaintingStyle.stroke
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round;
+    for (final x in [0.0, size.width]) {
+      for (final y in [0.0, size.height]) {
+        canvas.drawPath(
+          Path()
+            ..moveTo(x == 0 ? 20 : x - 20, y)
+            ..lineTo(x, y)
+            ..lineTo(x, y == 0 ? 20 : y - 20),
+          line,
+        );
+      }
+    }
+    final pose = Path()
+      ..moveTo(20, 150)
+      ..lineTo(26, 87)
+      ..quadraticBezierTo(27, 74, 41, 69)
+      ..lineTo(61, 62)
+      ..lineTo(61, 54)
+      ..cubicTo(47, 40, 51, 14, 72, 14)
+      ..cubicTo(93, 14, 97, 40, 83, 54)
+      ..lineTo(83, 62)
+      ..lineTo(103, 69)
+      ..quadraticBezierTo(117, 74, 118, 87)
+      ..lineTo(124, 150);
+    canvas.drawPath(pose, Paint()..color = color.withValues(alpha: .09));
+    canvas.drawPath(pose, line);
+    canvas.drawPath(
+      Path()
+        ..moveTo(53, 65)
+        ..quadraticBezierTo(72, 92, 91, 65)
+        ..moveTo(41, 94)
+        ..lineTo(44, 150)
+        ..moveTo(103, 94)
+        ..lineTo(100, 150),
+      line,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_PoseGuide oldDelegate) => color != oldDelegate.color;
 }

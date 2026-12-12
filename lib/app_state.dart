@@ -27,6 +27,9 @@ class AppState extends ChangeNotifier {
 
   /// The user's own photo of a garment (e.g. saved from a shop page); set instead of [garment].
   Uint8List? garmentPhoto;
+  Uint8List? bottomPhoto;
+  TryScope scope = TryScope.top;
+  bool get needsFullBody => scope != TryScope.top;
   Uint8List? photo;
 
   /// Idempotency key for the current photo + garment pair. It is reused when the same submit is resent
@@ -84,6 +87,8 @@ class AppState extends ChangeNotifier {
     api.token = null;
     photo = null;
     garmentPhoto = null;
+    bottomPhoto = null;
+    scope = TryScope.top;
     originals.clear();
     newAttempt();
     await _clearStored();
@@ -104,11 +109,20 @@ class AppState extends ChangeNotifier {
   void selectGarment(Garment value) {
     garment = value;
     garmentPhoto = null;
+    bottomPhoto = null;
+    scope = TryScope.top;
     newAttempt();
     notifyListeners();
   }
 
-  void setGarmentPhoto(Uint8List value) {
+  void setGarmentPhoto(
+    Uint8List value, {
+    TryScope scope = TryScope.top,
+    Uint8List? bottom,
+  }) {
+    assert((scope == TryScope.separates) == (bottom != null));
+    this.scope = scope;
+    bottomPhoto = bottom;
     garmentPhoto = value;
     garment = null;
     newAttempt();

@@ -232,7 +232,7 @@ class _JobScreenState extends State<JobScreen> {
                     child: Image.memory(original, fit: BoxFit.cover),
                   )
                 else
-                  GarmentImage(job.garment.imageUrl),
+                  JobGarmentImage(job),
                 const Center(child: CircularProgressIndicator()),
               ],
             ),
@@ -250,8 +250,8 @@ class _JobScreenState extends State<JobScreen> {
         const SizedBox(height: 4),
         Text(
           job.status == 'QUEUED'
-              ? 'Đang chờ đến lượt · ${job.garment.name}'
-              : 'AI đang xử lý · ${job.garment.name}',
+              ? 'Đang chờ đến lượt · ${job.displayName}'
+              : 'AI đang xử lý · ${job.displayName}',
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium,
         ),
@@ -285,7 +285,7 @@ class _JobScreenState extends State<JobScreen> {
       image = Image.memory(
         result,
         fit: BoxFit.contain,
-        semanticLabel: 'Ảnh thử ${job.garment.name}',
+        semanticLabel: 'Ảnh thử ${job.displayName}',
         errorBuilder: (context, error, stack) => const Center(
           child: Padding(
             padding: EdgeInsets.all(16),
@@ -322,7 +322,7 @@ class _JobScreenState extends State<JobScreen> {
         Expanded(child: PhotoFrame(child: image)),
         const SizedBox(height: 8),
         Text(
-          job.garment.name,
+          job.displayName,
           textAlign: TextAlign.center,
           style: theme.textTheme.titleSmall,
         ),
@@ -353,7 +353,12 @@ class _JobScreenState extends State<JobScreen> {
           ErrorNote(_saveError!),
           const SizedBox(height: 12),
         ],
-        FilledButton(onPressed: _toCatalog, child: const Text('Thử áo khác')),
+        FilledButton(
+          onPressed: _toCatalog,
+          child: Text(
+            job.scope == TryScope.top ? 'Thử áo khác' : 'Thử đồ khác',
+          ),
+        ),
         const SizedBox(height: 8),
         Row(
           children: [
@@ -428,9 +433,7 @@ class _JobScreenState extends State<JobScreen> {
               ],
               Expanded(
                 child: PhotoFrame(
-                  child: SizedBox.expand(
-                    child: GarmentImage(job.garment.imageUrl),
-                  ),
+                  child: SizedBox.expand(child: JobGarmentImage(job)),
                 ),
               ),
             ],
@@ -453,7 +456,11 @@ class _JobScreenState extends State<JobScreen> {
         ],
         OutlinedButton(
           onPressed: _toCatalog,
-          child: Text(canRetry ? 'Đổi áo' : 'Về danh mục'),
+          child: Text(
+            canRetry
+                ? (job.scope == TryScope.top ? 'Đổi áo' : 'Đổi đồ')
+                : 'Về danh mục',
+          ),
         ),
       ],
     );

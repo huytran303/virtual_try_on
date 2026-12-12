@@ -73,10 +73,12 @@ class FakeServer {
       final body = latin1.decode(request.bodyBytes);
       // No garmentId means the user's own garment photo was sent instead.
       final garmentId = RegExp(r'name="garmentId"\r\n\r\n(\d+)').firstMatch(body)?.group(1);
-      created.add({'key': key, 'garmentId': garmentId ?? (body.contains('name="garmentImage"') ? 'upload' : 'none')});
+      final scope = RegExp(r'name="scope"\r\n\r\n([A-Z]+)').firstMatch(body)?.group(1) ?? 'TOP';
+      created.add({'key': key, 'scope': scope, 'bottom': body.contains('name="bottomImage"').toString(), 'garmentId': garmentId ?? (body.contains('name="garmentImage"') ? 'upload' : 'none')});
       if (createError != null) return _error(409, createError!);
       final id = _jobByKey.putIfAbsent(key, () => 'job-${jobs.length + 1}');
       jobs.putIfAbsent(id, () => _job(id, 'QUEUED', garmentId == null ? null : int.parse(garmentId)));
+      jobs[id]!['scope'] = scope;
       return _json(202, jobs[id]!);
     }
     if (path == '/api/try-ons') return _json(200, jobs.values.toList().reversed.toList());

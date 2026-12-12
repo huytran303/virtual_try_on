@@ -105,7 +105,7 @@ class _LoginScreenState extends State<LoginScreen> {
               textInputAction: TextInputAction.next,
               decoration: InputDecoration(
                 labelText: 'Email',
-                border: const OutlineInputBorder(),
+
                 errorText: _emailError == null
                     ? null
                     : errorMessage(_emailError!),
@@ -125,7 +125,7 @@ class _LoginScreenState extends State<LoginScreen> {
               decoration: InputDecoration(
                 labelText: 'Mật khẩu',
                 helperText: _register ? 'Từ 8 đến 128 ký tự' : null,
-                border: const OutlineInputBorder(),
+
                 errorText: _passwordError == null
                     ? null
                     : errorMessage(_passwordError!),

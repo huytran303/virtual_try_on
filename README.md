@@ -1,6 +1,6 @@
 # Mặc Ổn Không? — AI virtual try-on (MVP)
 
-You see a nice top online but cannot tell whether it would suit you. Upload a picture of it (or pick one from the
+You see an outfit online but cannot tell whether it would suit you. Upload a picture of it (or pick one from the
 sample catalog), add a photo of yourself, and get an AI image of you wearing it.
 
 - **Mobile app**: Flutter, at the repository root (`lib/`, `test/`). UI text is Vietnamese.
@@ -31,16 +31,16 @@ flutter run --dart-define=API_BASE_URL=http://192.168.1.10:8080
 
 Demo flow: catalog → garment detail ("Chi tiết áo") → "Thử áo này" → photo guide (first time only) → take/choose
 a photo → confirm → "Thử áo này" → result (rate it "Ổn" / "Không ổn", "So sánh" before/after) → "Thử áo khác"
-(the photo is kept for the next garment). "Thử áo của bạn" on the catalog picks a garment picture from the gallery
-(a saved image or screenshot of something seen online) and continues with the same steps. The account icon opens "Tài khoản": change password, log out, delete account.
+(the photo is kept for the next garment). "Thử đồ của bạn" accepts a complete outfit in one picture, separate pictures of a top and bottoms, or a single item.
+Use a head-to-toe person photo for bottoms and outfits. For a single outfit reference, prefer a full-body model photo. The account icon opens "Tài khoản": change password, log out, delete account.
 
 ## Try-on modes
 
 | `TRYON_PROVIDER` | What happens | Cost |
 |---|---|---|
 | `mock` (default) | Same job pipeline; the result is your photo with the garment pasted in a corner and a "Kết quả minh họa" label | Free |
-| `fashn` | Calls FASHN `tryon-v1.6` with `category: "tops"`, `num_samples: 1` | 1 credit per successful image |
-| `gemini` | Sends both photos and a prompt to a Gemini image model (`GEMINI_MODEL`, default `gemini-nano-banana-2.1`) | Billed per image; image models have no free API tier, so a key without billing fails with `PROVIDER_OUT_OF_CREDITS` |
+| `fashn` | Calls FASHN `tryon-v1.6` with tops, bottoms or auto. Separate photos run tops then bottoms on the intermediate result | 1 credit per successful prediction, up to 2 for separates |
+| `gemini` | Sends the person, one or two clothing references and a prompt in one request to a Gemini image model (`GEMINI_MODEL`, default `gemini-nano-banana-2.1`) | Billed per image; image models have no free API tier, so a key without billing fails with `PROVIDER_OUT_OF_CREDITS` |
 
 ```bash
 TRYON_PROVIDER=fashn FASHN_API_KEY=fa-... ./mvnw spring-boot:run
@@ -90,7 +90,7 @@ All errors use one shape; the app maps `code` to a Vietnamese message (`lib/comm
 | `POST /api/auth/change-password` | Bearer | Body `{currentPassword, newPassword}` → `204`. Wrong current password: `403 CURRENT_PASSWORD_WRONG`; new password outside 8–128: `400 VALIDATION_FAILED` with `fields.newPassword`. Revokes every other session of the user; the calling one stays valid |
 | `DELETE /api/auth/account` | Bearer | Body `{password}` → `204`. Wrong password: `403 CURRENT_PASSWORD_WRONG`. Deletes the user, all sessions, all try-ons (running ones included) and their files |
 | `GET /api/garments?category=TSHIRT\|SHIRT\|POLO` | – | Active garments only; each with `description` and `material` (may be `null`) |
-| `POST /api/try-ons` | Bearer | Multipart `personImage` + either `garmentId` (catalog) or `garmentImage` (the user's own garment picture, same limits as the photo; wins if both are sent), header `Idempotency-Key` → `202` with `jobId`. A job with an uploaded garment has `garment.id`/`name`/`category` `null` and `garment.imageUrl` pointing at the endpoint below |
+| `POST /api/try-ons` | Bearer | Multipart `personImage` + either `garmentId` (catalog) or `garmentImage` (the user's own garment picture, same limits as the photo; wins if both are sent), `scope` defaults to `TOP` (catalog or upload). Uploads also support `BOTTOM`, `OUTFIT`, or `SEPARATES` (requires `bottomImage` alongside the top in `garmentImage`). The owner can fetch the latter job’s second photo at `GET /api/try-ons/{jobId}/bottom`. Header `Idempotency-Key` → `202` with `jobId`. A job with an uploaded garment has `garment.id`/`name`/`category` `null` and `garment.imageUrl` pointing at the endpoint below |
 | `GET /api/try-ons/{jobId}/garment` | Bearer, owner | The uploaded garment JPEG; `404 GARMENT_IMAGE_MISSING` for catalog jobs |
 | `GET /api/try-ons/{jobId}` | Bearer, owner | `QUEUED`, `PROCESSING`, `COMPLETED` (+ `resultUrl`) or `FAILED` (+ `errorCode`); `rating` is `OK`, `NOT_OK` or `null` |
 | `PUT /api/try-ons/{jobId}/rating` | Bearer, owner | Body `{rating: "OK" \| "NOT_OK" \| null}` (`null` clears) → the job. Not completed: `409 JOB_NOT_COMPLETED`; other value: `400 RATING_INVALID` |
@@ -108,7 +108,7 @@ Passwords are hashed with PBKDF2.
 
 ### Duplicate protection
 
-`Idempotency-Key` is scoped to the account and bound to the request content (hash of the person photo + garment id, or + hash of the uploaded garment picture).
+`Idempotency-Key` is scoped to the account and bound to the request content (scope, person photo and catalog ID or all uploaded garment photos).
 
 - Same key, same content → the existing job is returned (`202`, same `jobId`). The app reuses its key for double
   taps and for resends after a timeout.
@@ -202,7 +202,7 @@ flutter test                # 22 tests
 - CORS is open and Android allows cleartext HTTP so local development works; tighten both before any public deployment.
 - Jobs are processed in memory by one backend instance (4 at a time). Running several instances needs a shared queue.
 - History thumbnails download the full result image.
-- An uploaded garment is always sent to FASHN as `category: "tops"`, like the catalog; trousers, dresses or full outfits need `auto`.
+- FASHN auto-detects a full outfit from a full-body reference. A tightly cropped reference may transfer only one item.
 - Garments come from the gallery only; there is no "paste a product link" (the backend fetching arbitrary URLs needs SSRF protection first).
 - `try_on_jobs.garment_id` is made nullable by an `ALTER TABLE` at startup (`GarmentController.seedGarments`), since `ddl-auto=update` never relaxes a constraint.
 - No login rate limiting.

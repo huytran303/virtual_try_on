@@ -28,6 +28,19 @@ class ApiException implements Exception {
 
 const ownGarmentLabel = 'Áo của bạn';
 
+enum TryScope {
+  outfit('Cả bộ trong một ảnh', 'cả bộ', 'Bộ đồ của bạn'),
+  separates('Áo và quần ở hai ảnh riêng', 'cả bộ', 'Bộ đồ của bạn'),
+  top('Chỉ áo', 'áo', ownGarmentLabel),
+  bottom('Chỉ quần hoặc chân váy', 'quần', 'Quần / chân váy');
+
+  const TryScope(this.choice, this.shortName, this.label);
+  final String choice;
+  final String shortName;
+  final String label;
+  String get code => name.toUpperCase();
+}
+
 class Garment {
   const Garment({
     required this.id,
@@ -65,10 +78,19 @@ class TryOnJob {
     required this.createdAt,
     this.errorCode,
     this.rating,
+    this.scope = TryScope.top,
+    this.bottomUrl,
   });
 
   factory TryOnJob.fromJson(Map<String, dynamic> json, String baseUrl) =>
       TryOnJob(
+        scope: TryScope.values.firstWhere(
+          (s) => s.code == json['scope'],
+          orElse: () => TryScope.top,
+        ),
+        bottomUrl: json['bottomUrl'] == null
+            ? null
+            : '$baseUrl${json['bottomUrl']}',
         id: json['jobId'] as String,
         status: json['status'] as String,
         errorCode: json['errorCode'] as String?,
@@ -87,6 +109,9 @@ class TryOnJob {
   /// OK, NOT_OK, or null when the user has not rated the result.
   final String? rating;
   final Garment garment;
+  final TryScope scope;
+  final String? bottomUrl;
+  String get displayName => scope == TryScope.top ? garment.name : scope.label;
   final DateTime createdAt;
 
   bool get completed => status == 'COMPLETED';
@@ -212,6 +237,8 @@ class Api {
     int? garmentId,
     String idempotencyKey, {
     Uint8List? garmentPhoto,
+    TryScope scope = TryScope.top,
+    Uint8List? bottomPhoto,
   }) async {
     final response = await _guard(() async {
       final request = http.MultipartRequest('POST', _uri('/api/try-ons'))
@@ -223,6 +250,16 @@ class Api {
             filename: 'person.jpg',
           ),
         );
+      request.fields['scope'] = scope.code;
+      if (bottomPhoto != null) {
+        request.files.add(
+          http.MultipartFile.fromBytes(
+            'bottomImage',
+            bottomPhoto,
+            filename: 'bottom.jpg',
+          ),
+        );
+      }
       if (garmentPhoto != null) {
         request.files.add(
           http.MultipartFile.fromBytes(

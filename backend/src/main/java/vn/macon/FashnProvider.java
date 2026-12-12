@@ -48,13 +48,22 @@ class FashnProvider implements TryOnProvider {
     }
 
     @Override
-    public byte[] tryOn(byte[] personJpeg, byte[] garmentImage) throws InterruptedException {
+    public byte[] tryOn(byte[] personJpeg, byte[] garmentImage, TryOnJob.Scope scope, byte[] bottom) throws InterruptedException {
+        return switch (scope) {
+            case TOP -> predict(personJpeg, garmentImage, "tops");
+            case BOTTOM -> predict(personJpeg, garmentImage, "bottoms");
+            case OUTFIT -> predict(personJpeg, garmentImage, "auto");
+            case SEPARATES -> predict(predict(personJpeg, garmentImage, "tops"), bottom, "bottoms");
+        };
+    }
+
+    private byte[] predict(byte[] personJpeg, byte[] garmentImage, String category) throws InterruptedException {
         String body = json.writeValueAsString(Map.of(
                 "model_name", "tryon-v1.6",
                 "inputs", Map.of(
                         "model_image", dataUri(personJpeg),
                         "garment_image", dataUri(garmentImage),
-                        "category", "tops",
+                        "category", category,
                         "num_samples", 1,
                         "output_format", "jpeg")));
         HttpResponse<String> run;

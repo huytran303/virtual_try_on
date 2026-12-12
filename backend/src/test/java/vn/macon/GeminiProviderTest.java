@@ -96,4 +96,16 @@ class GeminiProviderTest {
         response = "<html>gateway</html>";
         assertEquals("PROVIDER_BAD_RESPONSE", failureCode());
     }
+
+    @Test
+    void sendsSeparateGarmentsWithThePersonInOneRequest() throws Exception {
+        provider.tryOn(new byte[]{1}, new byte[]{2}, TryOnJob.Scope.SEPARATES, new byte[]{3});
+        var input = new JsonMapper().readTree(requestBody.get()).path("input");
+        assertEquals(4, input.size());
+        assertTrue(input.path(0).path("text").asString().contains("bottoms from image three"));
+        for (int i = 1; i <= 3; i++) {
+            assertArrayEquals(new byte[]{(byte) i}, Base64.getDecoder().decode(input.path(i).path("data").asString()));
+        }
+        assertEquals(1, calls.get());
+    }
 }

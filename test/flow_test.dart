@@ -56,6 +56,22 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('portrait catalog keeps upload above the grid on a small phone', (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await start(tester);
+    final upload = find.text('Chọn trang phục');
+    final shirt = find.text('Áo thun trắng basic');
+    expect(upload.hitTestable(), findsOneWidget);
+    expect(tester.getBottomLeft(upload).dy, lessThan(tester.getTopLeft(shirt).dy));
+    await tester.ensureVisible(shirt);
+    await tester.pumpAndSettle();
+    await choose(tester, 'Áo thun trắng basic');
+    expect(find.text('Chụp ảnh').hitTestable(), findsOneWidget);
+  });
+
   testWidgets('guest browses, logs in mid-flow, sees the result, then tries another garment with the same photo',
       (tester) async {
     await start(tester);
@@ -118,10 +134,42 @@ void main() {
     expect(find.text('Kết quả'), findsOneWidget);
   });
 
+  testWidgets('outfit picker switches between one reference and separate uploads', (tester) async {
+    await start(tester);
+    await tester.tap(find.text('Thử đồ của bạn'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chọn ảnh cả bộ'), findsOneWidget);
+    await tester.tap(find.text('Áo và quần ở hai ảnh riêng'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chọn ảnh áo'), findsOneWidget);
+    expect(find.text('Chọn ảnh quần'), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.byType(FilledButton)).enabled, isFalse);
+  });
+
+  testWidgets('separate uploads reach one job, then catalog clears the bottoms', (tester) async {
+    await start(tester);
+    await signInFromCatalog(tester);
+    app.setPhoto(tinyPng);
+    app.setGarmentPhoto(tinyPng, scope: TryScope.separates, bottom: tinyPng);
+    Navigator.of(tester.element(find.byType(CatalogScreen)))
+        .push(MaterialPageRoute(builder: (_) => const ConfirmScreen()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Thử đồ'));
+    await wait(tester, 6);
+    expect(server.created.single['scope'], 'SEPARATES');
+    expect(server.created.single['bottom'], 'true');
+    expect(find.text('Bộ đồ của bạn'), findsOneWidget);
+    await tester.tap(find.text('Thử đồ khác'));
+    await tester.pumpAndSettle();
+    app.selectGarment(Garment.fromJson(FakeServer.garments.first, 'http://test'));
+    expect(app.bottomPhoto, isNull);
+    expect(app.scope, TryScope.top);
+  });
+
   testWidgets('own garment photo: sent instead of a catalog garment, labelled "Áo của bạn" through to history',
       (tester) async {
     await start(tester);
-    expect(find.text('Thử áo của bạn'), findsOneWidget);
+    expect(find.text('Thử đồ của bạn'), findsOneWidget);
     await signInFromCatalog(tester);
     // Both pickers are platform plugins; provide their output directly and open the step the upload button leads to.
     app.setPhoto(tinyPng);
