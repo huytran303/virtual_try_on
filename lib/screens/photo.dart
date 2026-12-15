@@ -282,8 +282,8 @@ class GuideScreen extends StatelessWidget {
                       style: theme.textTheme.titleMedium,
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      '• Ảnh được gửi lên máy chủ của ứng dụng và dịch vụ AI chỉ để tạo ảnh thử đồ.\n'
+                    Text(
+                      '${const bool.fromEnvironment("QUICK_TUNNEL") ? "• Ảnh đi qua Cloudflare tới máy chủ của ứng dụng và được gửi đến FASHN để tạo ảnh thử đồ." : "• Ảnh được gửi lên máy chủ của ứng dụng và dịch vụ AI chỉ để tạo ảnh thử đồ."}\n'
                       '• Máy chủ xóa ảnh gốc ngay khi lượt thử hoàn tất hoặc thất bại, chậm nhất sau 1 giờ.\n'
                       '• Ảnh kết quả và ảnh trang phục bạn tải lên được lưu trong Lịch sử đến khi bạn xóa lượt thử hoặc xóa tài khoản.\n'
                       '• Ảnh gốc chỉ được giữ trên điện thoại trong lúc mở ứng dụng, để bạn so sánh trước và sau.',
