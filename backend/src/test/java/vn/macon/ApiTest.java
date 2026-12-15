@@ -154,7 +154,11 @@ class ApiTest {
 
     @Test
     void protectedApisNeedALiveSession() throws Exception {
-        mvc.perform(get("/api/garments")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(9));
+        mvc.perform(get("/api/garments")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(29));
+        for (String category : java.util.List.of("MEN_OUTFIT", "WOMEN_OUTFIT")) {
+            mvc.perform(get("/api/garments").param("category", category))
+                    .andExpect(jsonPath("$.length()").value(10));
+        }
         mvc.perform(get("/api/garments").param("category", "POLO")).andExpect(jsonPath("$.length()").value(3));
         mvc.perform(get("/api/try-ons")).andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
@@ -557,6 +561,18 @@ class ApiTest {
         release.countDown();
         assertEquals("FAILED", awaitFinished(owner, failing));
         rate(owner, failing, "OK").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("JOB_NOT_COMPLETED"));
+    }
+
+    @Test
+    void catalogOutfitUsesFullBodyScope() throws Exception {
+        String owner = register();
+        var outfit = garments.findByActiveTrueAndCategoryOrderById(Garment.Category.MEN_OUTFIT).getFirst();
+        String id = read(mvc.perform(multipart("/api/try-ons")
+                .file(new MockMultipartFile("personImage", jpeg(300, 450)))
+                .param("garmentId", outfit.id.toString()).param("scope", "OUTFIT")
+                .header("Idempotency-Key", "catalog-set").header("Authorization", bearer(owner)))
+                .andExpect(status().isAccepted()).andExpect(jsonPath("$.scope").value("OUTFIT")), "$.jobId");
+        assertEquals("COMPLETED", awaitFinished(owner, id));
     }
 
     @Test

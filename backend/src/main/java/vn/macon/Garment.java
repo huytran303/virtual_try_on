@@ -5,7 +5,9 @@ import jakarta.persistence.*;
 @Entity
 @Table(name = "garments")
 class Garment {
-    enum Category { TSHIRT, SHIRT, POLO }
+    enum Category { TSHIRT, SHIRT, POLO, MEN_OUTFIT, WOMEN_OUTFIT;
+        boolean isOutfit() { return this == MEN_OUTFIT || this == WOMEN_OUTFIT; }
+    }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -42,6 +42,8 @@ enum TryScope {
 }
 
 class Garment {
+  bool get isOutfit => category == 'MEN_OUTFIT' || category == 'WOMEN_OUTFIT';
+
   const Garment({
     required this.id,
     required this.name,

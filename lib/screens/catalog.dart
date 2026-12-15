@@ -133,7 +133,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                         if (app.photo != null) _photoBanner(context),
                         if (!landscape) const SizedBox(height: 24),
                         Text(
-                          'Áo mẫu',
+                          'Trang phục mẫu',
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
                         FilterStrip(

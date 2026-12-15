@@ -3,7 +3,13 @@ import 'package:flutter/material.dart';
 import 'api.dart';
 import 'app_state.dart';
 
-const categoryLabels = {'TSHIRT': 'Áo thun', 'SHIRT': 'Sơ mi', 'POLO': 'Polo'};
+const categoryLabels = {
+  'MEN_OUTFIT': 'Bộ nam',
+  'WOMEN_OUTFIT': 'Bộ nữ',
+  'TSHIRT': 'Áo thun',
+  'SHIRT': 'Sơ mi',
+  'POLO': 'Polo',
+};
 
 const ratingLabels = {'OK': 'Ổn', 'NOT_OK': 'Không ổn'};
 

@@ -110,7 +110,7 @@ class AppState extends ChangeNotifier {
     garment = value;
     garmentPhoto = null;
     bottomPhoto = null;
-    scope = TryScope.top;
+    scope = value.isOutfit ? TryScope.outfit : TryScope.top;
     newAttempt();
     notifyListeners();
   }

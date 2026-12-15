@@ -29,7 +29,9 @@ class GarmentScreen extends StatelessWidget {
       color: theme.colorScheme.onSurfaceVariant,
     );
     return Scaffold(
-      appBar: AppBar(title: const Text('Chi tiết áo')),
+      appBar: AppBar(
+        title: Text(garment.isOutfit ? 'Chi tiết bộ đồ' : 'Chi tiết áo'),
+      ),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
@@ -72,7 +74,7 @@ class GarmentScreen extends StatelessWidget {
               const SizedBox(height: 12),
               FilledButton(
                 onPressed: () => _tryOn(context),
-                child: const Text('Thử áo này'),
+                child: Text(garment.isOutfit ? 'Thử bộ này' : 'Thử áo này'),
               ),
             ],
           ),

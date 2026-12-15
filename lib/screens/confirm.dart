@@ -180,7 +180,9 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
                 FilledButton(
                   onPressed: () =>
                       Navigator.of(context).popUntil((route) => route.isFirst),
-                  child: const Text('Chọn áo khác'),
+                  child: Text(
+                    app.needsFullBody ? 'Chọn bộ khác' : 'Chọn áo khác',
+                  ),
                 )
               else
                 FilledButton(

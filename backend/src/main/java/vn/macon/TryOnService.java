@@ -81,7 +81,7 @@ class TryOnService {
         if (key == null || key.isBlank() || key.length() > 100) throw new ApiException(HttpStatus.BAD_REQUEST, "IDEMPOTENCY_KEY_REQUIRED");
         if (raw == null) throw new ApiException(HttpStatus.BAD_REQUEST, "IMAGE_REQUIRED");
         boolean custom = garmentRaw != null;
-        if ((!custom && scope != TryOnJob.Scope.TOP) || (scope == TryOnJob.Scope.SEPARATES) != (bottomRaw != null)) {
+        if ((!custom && scope != TryOnJob.Scope.TOP && scope != TryOnJob.Scope.OUTFIT) || (scope == TryOnJob.Scope.SEPARATES) != (bottomRaw != null)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "REQUEST_INVALID");
         }
         if (!custom && (garmentId == null || garmentId.isBlank())) throw new ApiException(HttpStatus.BAD_REQUEST, "GARMENT_REQUIRED");
@@ -90,7 +90,7 @@ class TryOnService {
         // Half of the garment hash keeps the value inside the 100-character column.
         String requestHash = AuthController.sha256(raw) + ":"
                 + (custom ? "u" + AuthController.sha256(garmentRaw).substring(0, 32) : garmentId.strip());
-        if (scope != TryOnJob.Scope.TOP) {
+        if (custom && scope != TryOnJob.Scope.TOP) {
             String inputs = scope + ":" + AuthController.sha256(raw) + ":" + AuthController.sha256(garmentRaw)
                     + ":" + (bottomRaw == null ? "" : AuthController.sha256(bottomRaw));
             requestHash = AuthController.sha256(inputs.getBytes(java.nio.charset.StandardCharsets.UTF_8));
@@ -105,6 +105,9 @@ class TryOnService {
         } else {
             garment = parseId(garmentId).flatMap(garments::findById)
                     .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "GARMENT_NOT_FOUND"));
+            if (garment.category.isOutfit() != (scope == TryOnJob.Scope.OUTFIT)) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "REQUEST_INVALID");
+            }
             if (!garment.active) throw new ApiException(HttpStatus.CONFLICT, "GARMENT_UNAVAILABLE");
             if (!garmentImage(garment).exists()) throw new ApiException(HttpStatus.CONFLICT, "GARMENT_IMAGE_MISSING");
         }
