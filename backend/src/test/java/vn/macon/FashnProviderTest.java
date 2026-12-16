@@ -28,6 +28,8 @@ class FashnProviderTest {
     private volatile String runResponse = "{\"id\":\"p1\",\"error\":null}";
     private volatile String finalStatus;
 
+    private final AtomicReference<String> previousRun = new AtomicReference<>();
+
     @BeforeEach
     void start() throws IOException {
         server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
@@ -36,6 +38,7 @@ class FashnProviderTest {
         server.createContext("/v1/run", ex -> {
             runCalls.incrementAndGet();
             runAuth.set(ex.getRequestHeaders().getFirst("Authorization"));
+            previousRun.set(runBody.get());
             runBody.set(new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
             if (runStatus == 0) {
                 ex.close(); // drop the connection without answering
@@ -72,11 +75,17 @@ class FashnProviderTest {
         assertEquals("RESULT", new String(result, StandardCharsets.UTF_8));
         assertEquals("Bearer test-key", runAuth.get());
         var body = new JsonMapper().readTree(runBody.get());
-        assertEquals("tryon-v1.6", body.path("model_name").asString());
-        assertEquals("tops", body.path("inputs").path("category").asString());
-        assertEquals(1, body.path("inputs").path("num_samples").asInt());
+        assertEquals("tryon-max", body.path("model_name").asString());
+        var inputs = body.path("inputs");
+        assertEquals("balanced", inputs.path("generation_mode").asString());
+        assertEquals("2k", inputs.path("resolution").asString());
+        assertTrue(inputs.path("prompt").asString().contains("keep them crossed"));
+        assertFalse(inputs.has("category"));
+        assertEquals("jpeg", body.path("inputs").path("output_format").asString());
+        assertTrue(inputs.path("prompt").asString().contains("only the top"));
+        assertEquals(1, body.path("inputs").path("num_images").asInt());
         assertTrue(body.path("inputs").path("model_image").asString().startsWith("data:image/jpeg;base64,"));
-        assertTrue(body.path("inputs").path("garment_image").asString().startsWith("data:image/png;base64,"));
+        assertTrue(body.path("inputs").path("product_image").asString().startsWith("data:image/png;base64,"));
         assertEquals(1, runCalls.get());
         assertEquals(2, statusCalls.get());
     }
@@ -116,13 +125,17 @@ class FashnProviderTest {
     }
 
     @Test
-    void usesAutoForAnOutfitAndChainsTwoPredictionsForSeparates() throws Exception {
+    void requestsFullOutfitAndChainsTwoPredictionsForSeparates() throws Exception {
         provider.tryOn(new byte[]{1}, new byte[]{2}, TryOnJob.Scope.OUTFIT, null);
-        assertEquals("auto", new JsonMapper().readTree(runBody.get()).path("inputs").path("category").asString());
+        assertTrue(new JsonMapper().readTree(runBody.get()).path("inputs").path("prompt").asString().contains("full outfit"));
         assertEquals(1, runCalls.get());
         provider.tryOn(new byte[]{1}, new byte[]{2}, TryOnJob.Scope.SEPARATES, new byte[]{3});
         var inputs = new JsonMapper().readTree(runBody.get()).path("inputs");
-        assertEquals("bottoms", inputs.path("category").asString());
+        var first = new JsonMapper().readTree(previousRun.get()).path("inputs");
+        assertTrue(first.path("prompt").asString().contains("only the top"));
+        assertEquals("png", first.path("output_format").asString());
+        assertEquals("jpeg", inputs.path("output_format").asString());
+        assertTrue(inputs.path("prompt").asString().contains("only the lower garment"));
         assertEquals("data:image/jpeg;base64,UkVTVUxU", inputs.path("model_image").asString());
         assertEquals(3, runCalls.get());
     }

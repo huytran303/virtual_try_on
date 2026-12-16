@@ -367,6 +367,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Hướng dẫn chụp ảnh'), findsOneWidget);
     expect(find.text('Đứng thẳng, nhìn về phía trước'), findsOneWidget);
+    expect(find.textContaining('tránh khoanh tay'), findsOneWidget);
     expect(find.textContaining('xóa ảnh gốc ngay khi lượt thử hoàn tất'), findsOneWidget);
     await tester.pageBack(); // leaving without agreeing does not open the camera
     await tester.pumpAndSettle();

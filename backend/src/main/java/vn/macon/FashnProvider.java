@@ -16,7 +16,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * FASHN Virtual Try-On v1.6 (https://docs.fashn.ai/api-reference/tryon-v1-6): POST /v1/run, then poll
+ * FASHN Try-On Max (https://docs.fashn.ai/api-reference/tryon-max): POST /v1/run, then poll
  * GET /v1/status/{id}. Each successful prediction costs one credit, and FASHN has no idempotency key, so the
  * paid POST is sent exactly once and is never retried here.
  */
@@ -47,25 +47,37 @@ class FashnProvider implements TryOnProvider {
         this.pollInterval = pollInterval;
     }
 
+    private static final String TOP = "Replace only the top. Keep the original lower garment.";
+    private static final String BOTTOM = "Replace only the lower garment. Keep the current top.";
+    private static final String OUTFIT = "Wear the full outfit from the product photo, including all clothing layers.";
+    private static final String PRESERVE_POSE = """
+            Preserve the person's identity, body proportions, exact pose and framing from the model image.
+            If arms are crossed, keep them crossed in the same order. Keep elbows, wrists and hands in place.
+            Respect the original overlaps and visible fingers as the fabric follows the arms.
+            """;
+
     @Override
     public byte[] tryOn(byte[] personJpeg, byte[] garmentImage, TryOnJob.Scope scope, byte[] bottom) throws InterruptedException {
         return switch (scope) {
-            case TOP -> predict(personJpeg, garmentImage, "tops");
-            case BOTTOM -> predict(personJpeg, garmentImage, "bottoms");
-            case OUTFIT -> predict(personJpeg, garmentImage, "auto");
-            case SEPARATES -> predict(predict(personJpeg, garmentImage, "tops"), bottom, "bottoms");
+            case TOP -> predict(personJpeg, garmentImage, TOP, "jpeg");
+            case BOTTOM -> predict(personJpeg, garmentImage, BOTTOM, "jpeg");
+            case OUTFIT -> predict(personJpeg, garmentImage, OUTFIT, "jpeg");
+            case SEPARATES -> predict(predict(personJpeg, garmentImage, TOP, "png"), bottom, BOTTOM, "jpeg");
         };
     }
 
-    private byte[] predict(byte[] personJpeg, byte[] garmentImage, String category) throws InterruptedException {
+    private byte[] predict(byte[] personImage, byte[] garmentImage, String instruction, String outputFormat)
+            throws InterruptedException {
         String body = json.writeValueAsString(Map.of(
-                "model_name", "tryon-v1.6",
+                "model_name", "tryon-max",
                 "inputs", Map.of(
-                        "model_image", dataUri(personJpeg),
-                        "garment_image", dataUri(garmentImage),
-                        "category", category,
-                        "num_samples", 1,
-                        "output_format", "jpeg")));
+                        "model_image", dataUri(personImage),
+                        "product_image", dataUri(garmentImage),
+                        "prompt", instruction + " " + PRESERVE_POSE,
+                        "num_images", 1,
+                        "generation_mode", "balanced",
+                        "resolution", "2k",
+                        "output_format", outputFormat)));
         HttpResponse<String> run;
         try {
             run = http.send(request("/v1/run").timeout(Duration.ofSeconds(60))

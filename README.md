@@ -5,7 +5,7 @@ sample catalog), add a photo of yourself, and get an AI image of you wearing it.
 
 - **Mobile app**: Flutter, at the repository root (`lib/`, `test/`). UI text is Vietnamese.
 - **Backend**: Spring Boot 4 + PostgreSQL, in `backend/`.
-- **AI**: [FASHN Virtual Try-On v1.6](https://docs.fashn.ai/api-reference/tryon-v1-6), with a free `mock` mode that is the default.
+- **AI**: [FASHN Try-On Max](https://docs.fashn.ai/api-reference/tryon-max), with a free `mock` mode that is the default.
 
 ## Run it
 
@@ -39,7 +39,7 @@ Use a head-to-toe person photo for bottoms and outfits. For a single outfit refe
 | `TRYON_PROVIDER` | What happens | Cost |
 |---|---|---|
 | `mock` (default) | Same job pipeline; the result is your photo with the garment pasted in a corner and a "Kết quả minh họa" label | Free |
-| `fashn` | Calls FASHN `tryon-v1.6` with tops, bottoms or auto. Separate photos run tops then bottoms on the intermediate result | 1 credit per successful prediction, up to 2 for separates |
+| `fashn` | Calls FASHN `tryon-max` at 2K balanced with a pose-preserving prompt for tops, bottoms or full outfits. Separate photos run tops then bottoms on the intermediate result | 1 credit per successful prediction, up to 2 for separates |
 | `gemini` | Sends the person, one or two clothing references and a prompt in one request to a Gemini image model (`GEMINI_MODEL`, default `gemini-nano-banana-2.1`) | Billed per image; image models have no free API tier, so a key without billing fails with `PROVIDER_OUT_OF_CREDITS` |
 
 ```bash
@@ -202,7 +202,7 @@ flutter test                # 22 tests
 - CORS is open and Android allows cleartext HTTP so local development works; tighten both before any public deployment.
 - Jobs are processed in memory by one backend instance (4 at a time). Running several instances needs a shared queue.
 - History thumbnails download the full result image.
-- FASHN auto-detects a full outfit from a full-body reference. A tightly cropped reference may transfer only one item.
+- Use a full-body clothing reference for the full outfit prompt. A tightly cropped reference may transfer only one item.
 - Garments come from the gallery only; there is no "paste a product link" (the backend fetching arbitrary URLs needs SSRF protection first).
 - `try_on_jobs.garment_id` is made nullable by an `ALTER TABLE` at startup (`GarmentController.seedGarments`), since `ddl-auto=update` never relaxes a constraint.
 - No login rate limiting.

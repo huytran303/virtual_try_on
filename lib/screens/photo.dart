@@ -136,7 +136,7 @@ class _PhotoScreenState extends State<PhotoScreen> {
                                 ),
                                 const SizedBox(height: 8),
                                 Text(
-                                  'Đứng thẳng, nhìn về phía trước.\nChọn ảnh đủ sáng và chỉ có mình bạn.',
+                                  'Đứng thẳng, thả hai tay dọc thân người.\nChọn ảnh đủ sáng và chỉ có mình bạn.',
                                   textAlign: TextAlign.center,
                                   style: theme.textTheme.bodyMedium?.copyWith(
                                     color: theme.colorScheme.onSurfaceVariant,
@@ -158,9 +158,8 @@ class _PhotoScreenState extends State<PhotoScreen> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Text(
-                    app.needsFullBody
-                        ? 'Chọn ảnh đủ sáng, thấy rõ cả chân và bàn chân.'
-                        : 'Ảnh nên có một người, đủ sáng và thấy rõ thân trên.',
+                    'Nếu bạn khoanh tay, AI có thể vẽ sai cánh tay. '
+                    'Ảnh thả tay hai bên sẽ dễ thử đồ hơn.',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodySmall,
                   ),
@@ -270,6 +269,10 @@ class GuideScreen extends StatelessWidget {
                     const _Tip(
                       Icons.accessibility_new,
                       'Đứng thẳng, nhìn về phía trước',
+                    ),
+                    const _Tip(
+                      Icons.pan_tool_outlined,
+                      'Thả tay hai bên, tránh khoanh tay trước ngực',
                     ),
                     const _Tip(
                       Icons.wb_sunny_outlined,
