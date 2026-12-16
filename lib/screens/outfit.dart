@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import '../api.dart';
 import '../app_state.dart';
 import '../common.dart';
+import '../theme.dart';
 import '../validators.dart';
 import 'confirm.dart';
 import 'photo.dart';
@@ -60,36 +61,26 @@ class _OutfitScreenState extends State<OutfitScreen> {
       appBar: AppBar(title: const Text('Chọn trang phục')),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
                 child: ListView(
                   children: [
-                    Text('Bạn muốn thử gì?', style: theme.textTheme.titleLarge),
-                    const SizedBox(height: 12),
-                    RadioGroup<TryScope>(
-                      groupValue: scope,
-                      onChanged: (value) => setState(() {
-                        scope = value!;
-                        error = null;
-                      }),
-                      child: Column(
-                        children: [
-                          for (final item in TryScope.values)
-                            RadioListTile<TryScope>(
-                              value: item,
-                              enabled: !picking,
-                              contentPadding: EdgeInsets.zero,
-                              title: Text(item.choice),
-                              dense: true,
-                            ),
-                        ],
+                    for (final item in TryScope.values)
+                      _ScopeTile(
+                        item,
+                        selected: item == scope,
+                        onTap: picking
+                            ? null
+                            : () => setState(() {
+                                scope = item;
+                                error = null;
+                              }),
                       ),
-                    ),
-                    const Divider(height: 24),
-                    Text(switch (scope) {
+                    const SizedBox(height: 20),
+                    Text(style: theme.textTheme.bodySmall, switch (scope) {
                       TryScope.outfit => 'Chọn một ảnh thấy rõ cả bộ, tốt nhất là ảnh người mẫu từ đầu đến chân.',
                       TryScope.separates =>
                         'Chọn một ảnh áo và một ảnh quần hoặc chân váy.',
@@ -103,7 +94,13 @@ class _OutfitScreenState extends State<OutfitScreen> {
                           Expanded(
                             child: Material(
                               color: theme.colorScheme.surfaceContainerHighest,
-                              borderRadius: BorderRadius.circular(8),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                side: BorderSide(
+                                  color: theme.colorScheme.outlineVariant,
+                                ),
+                              ),
+                              clipBehavior: Clip.antiAlias,
                               child: InkWell(
                                 onTap: picking ? null : () => pick(slot),
                                 child: Padding(
@@ -111,14 +108,15 @@ class _OutfitScreenState extends State<OutfitScreen> {
                                   child: Column(
                                     children: [
                                       SizedBox(
-                                        height: 160,
+                                        height: photos[slot] == null ? 96 : 192,
                                         child: photos[slot] == null
-                                            ? Icon(
-                                                Icons
-                                                    .add_photo_alternate_outlined,
-                                                size: 36,
-                                                color:
-                                                    theme.colorScheme.primary,
+                                            ? const Center(
+                                                child: Icon(
+                                                  Icons
+                                                      .add_photo_alternate_outlined,
+                                                  color: accent,
+                                                  size: 36,
+                                                ),
                                               )
                                             : Image.memory(
                                                 photos[slot]!,
@@ -142,7 +140,10 @@ class _OutfitScreenState extends State<OutfitScreen> {
                         ],
                       ],
                     ),
-                    if (error != null) ErrorNote(error!),
+                    if (error != null) ...[
+                      const SizedBox(height: 12),
+                      ErrorNote(error!),
+                    ],
                   ],
                 ),
               ),
@@ -169,6 +170,54 @@ class _OutfitScreenState extends State<OutfitScreen> {
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ScopeTile extends StatelessWidget {
+  const _ScopeTile(this.scope, {required this.selected, required this.onTap});
+
+  final TryScope scope;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+      inMutuallyExclusiveGroup: true,
+      checked: selected,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: colors.outlineVariant)),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 15),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    scope.choice,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      color: selected ? accent : ink,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                    ),
+                  ),
+                ),
+                Icon(
+                  selected
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_unchecked,
+                  size: 22,
+                  color: selected ? accent : colors.outline,
+                ),
+              ],
+            ),
           ),
         ),
       ),

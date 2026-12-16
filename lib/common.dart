@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'api.dart';
 import 'app_state.dart';
+import 'theme.dart';
 
 const categoryLabels = {
   'MEN_OUTFIT': 'Bộ nam',
@@ -104,7 +105,7 @@ class ErrorNote extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: scheme.errorContainer,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -125,16 +126,24 @@ class ErrorNote extends StatelessWidget {
 
 /// Rounded image frame used for every large photo in the app.
 class PhotoFrame extends StatelessWidget {
-  const PhotoFrame({super.key, required this.child});
+  const PhotoFrame({
+    super.key,
+    required this.child,
+    this.radius = 8,
+    this.background,
+  });
 
   final Widget child;
+  final double radius;
+  final Color? background;
 
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(radius),
       child: ColoredBox(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        color:
+            background ?? Theme.of(context).colorScheme.surfaceContainerHighest,
         child: child,
       ),
     );
@@ -154,8 +163,13 @@ class GarmentImage extends StatelessWidget {
       url,
       headers: url.contains('/api/') ? app.api.authHeaders : null,
       fit: BoxFit.contain,
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      colorBlendMode: BlendMode.multiply,
+      frameBuilder: (_, child, frame, synchronous) => synchronous
+          ? child
+          : AnimatedOpacity(
+              duration: const Duration(milliseconds: 180),
+              opacity: frame == null ? 0 : 1,
+              child: child,
+            ),
       errorBuilder: (context, error, stack) => Center(
         child: Icon(
           Icons.checkroom,
@@ -181,7 +195,6 @@ class FilterStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
@@ -191,42 +204,62 @@ class FilterStrip extends StatelessWidget {
             ...labels,
           }.entries)
             Padding(
-              padding: const EdgeInsets.only(right: 20),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(
-                      color: entry.key == selected
-                          ? colors.primary
-                          : Colors.transparent,
-                      width: 2,
+              padding: const EdgeInsets.only(right: 12),
+              child: ChoiceChip(
+                selected: entry.key == selected,
+                onSelected: (_) => onChanged(entry.key),
+                label: AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(
+                        width: 2,
+                        color: entry.key == selected ? ink : Colors.transparent,
+                      ),
                     ),
                   ),
+                  child: Text(entry.value),
                 ),
-                child: ChoiceChip(
-                  selected: entry.key == selected,
-                  onSelected: (_) => onChanged(entry.key),
-                  label: Text(entry.value),
-                  labelPadding: EdgeInsets.zero,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 3,
-                    vertical: 9,
-                  ),
-                  labelStyle: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: entry.key == selected
-                        ? colors.primary
-                        : colors.onSurfaceVariant,
-                  ),
-                  backgroundColor: Colors.transparent,
-                  selectedColor: Colors.transparent,
-                  side: BorderSide.none,
-                  showCheckmark: false,
+                labelPadding: EdgeInsets.zero,
+                padding: EdgeInsets.zero,
+                labelStyle: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: entry.key == selected ? ink : muted,
                 ),
+                backgroundColor: paper,
+                selectedColor: paper,
+                shape: const RoundedRectangleBorder(),
+                side: BorderSide.none,
+                showCheckmark: false,
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+class Panel extends StatelessWidget {
+  const Panel({super.key, required this.child, this.padding, this.onTap});
+
+  final Widget child;
+  final EdgeInsetsGeometry? padding;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: const BorderSide(color: rule),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
       ),
     );
   }

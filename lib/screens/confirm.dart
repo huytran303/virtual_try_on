@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../app_state.dart';
 import '../common.dart';
+
 import 'auth.dart';
 import 'job.dart';
 import 'photo.dart';
@@ -92,14 +93,7 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
               Expanded(
                 child: ListView(
                   children: [
-                    const SizedBox(height: 16),
-                    Text(
-                      app.needsFullBody
-                          ? 'Kiểm tra ảnh toàn thân'
-                          : 'Kiểm tra ảnh và áo',
-                      style: theme.textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 8),
                     Center(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 480),
@@ -200,10 +194,19 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
                             Text('Đang gửi ảnh…'),
                           ],
                         )
-                      : Text(
-                          _error == null
-                              ? (app.needsFullBody ? 'Thử đồ' : 'Thử áo này')
-                              : 'Thử lại',
+                      : Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.checkroom, size: 18),
+                            const SizedBox(width: 8),
+                            Text(
+                              _error == null
+                                  ? (app.needsFullBody
+                                        ? 'Thử đồ'
+                                        : 'Thử áo này')
+                                  : 'Thử lại',
+                            ),
+                          ],
                         ),
                 ),
             ],
@@ -227,7 +230,7 @@ class _Labeled extends StatelessWidget {
     return Column(
       children: [
         AspectRatio(aspectRatio: .72, child: PhotoFrame(child: image)),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         Text(
           label,
           maxLines: 1,

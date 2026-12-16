@@ -1,0 +1,43 @@
+# Production stack: docker compose -f docker-compose.prod.yml up -d --build
+# Needs a .env next to this file with DB_PASSWORD (and optionally TRYON_PROVIDER, FASHN_API_KEY, GEMINI_API_KEY).
+name: macon
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: macon
+      POSTGRES_USER: macon
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes:
+      - macon-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U macon -d macon"]
+      interval: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/macon
+      DB_USER: macon
+      DB_PASSWORD: ${DB_PASSWORD}
+      TRYON_PROVIDER: ${TRYON_PROVIDER:-mock}
+      FASHN_API_KEY: ${FASHN_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      # The host has no swap and shares RAM with other apps.
+      JAVA_TOOL_OPTIONS: -Xmx512m
+    # Never public: the reverse proxy terminates TLS. Set BIND_ADDR to the docker0 address
+    # (172.17.0.1) when the proxy runs in another compose project.
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:8080:8080"
+    volumes:
+      - macon-data:/data
+
+volumes:
+  macon-db:
+  macon-data:

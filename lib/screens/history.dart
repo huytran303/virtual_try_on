@@ -135,8 +135,23 @@ class _HistoryScreenState extends State<HistoryScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('Bạn chưa có lượt thử nào.'),
-              const SizedBox(height: 16),
+              CircleAvatar(
+                radius: 40,
+                backgroundColor: Theme.of(context)
+                    .colorScheme
+                    .secondaryContainer,
+                child: Icon(
+                  Icons.checkroom,
+                  size: 36,
+                  color: Theme.of(context).colorScheme.tertiary,
+                ),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                'Bạn chưa có lượt thử nào.',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 20),
               FilledButton.tonal(
                 onPressed: () => Navigator.of(context).pop(),
                 child: const Text('Chọn áo để thử'),
@@ -154,7 +169,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
           child: FilterStrip(
             labels: ratingLabels,
             selected: _rating,
@@ -175,9 +190,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     ],
                   )
                 : ListView.separated(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
                     itemCount: visible.length,
-                    separatorBuilder: (_, _) => const Divider(height: 24),
+                    separatorBuilder: (_, _) => const SizedBox(height: 14),
                     itemBuilder: (context, i) => _row(context, visible[i]),
                   ),
           ),
@@ -194,96 +209,90 @@ class _HistoryScreenState extends State<HistoryScreen> {
         : job.failed
         ? (scheme.errorContainer, scheme.onErrorContainer)
         : (scheme.secondaryContainer, scheme.onSecondaryContainer);
-    return Material(
-      color: scheme.surface,
-      child: InkWell(
-        onTap: () => _open(job),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 60,
-                height: 80,
-                child: PhotoFrame(child: JobGarmentImage(job)),
-              ),
-              if (job.completed) ...[
-                const SizedBox(width: 8),
-                SizedBox(
-                  width: 60,
-                  height: 80,
-                  child: PhotoFrame(
-                    child: FutureBuilder<Uint8List>(
-                      future: _thumbnails[job.id] ??= app.api.resultImage(
-                        job.id,
-                      ),
-                      builder: (context, snapshot) => snapshot.hasData
-                          ? Image.memory(
-                              snapshot.data!,
-                              fit: BoxFit.cover,
-                              cacheWidth: 180,
-                              semanticLabel: 'Ảnh thử',
-                            )
-                          : Icon(
-                              snapshot.hasError
-                                  ? Icons.broken_image_outlined
-                                  : Icons.image_outlined,
-                              color: scheme.outline,
-                            ),
-                    ),
-                  ),
-                ),
-              ],
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      job.displayName,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      formatTime(job.createdAt),
-                      style: theme.textTheme.bodySmall,
-                    ),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      children: [
-                        _badge(
-                          statusLabels[job.status] ?? job.status,
-                          background,
-                          foreground,
+    return Panel(
+      onTap: () => _open(job),
+      padding: const EdgeInsets.fromLTRB(10, 10, 2, 10),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 60,
+            height: 80,
+            child: PhotoFrame(radius: 14, child: JobGarmentImage(job)),
+          ),
+          if (job.completed) ...[
+            const SizedBox(width: 8),
+            SizedBox(
+              width: 60,
+              height: 80,
+              child: PhotoFrame(
+                radius: 14,
+                child: FutureBuilder<Uint8List>(
+                  future: _thumbnails[job.id] ??= app.api.resultImage(job.id),
+                  builder: (context, snapshot) => snapshot.hasData
+                      ? Image.memory(
+                          snapshot.data!,
+                          fit: BoxFit.cover,
+                          cacheWidth: 180,
+                          semanticLabel: 'Ảnh thử',
+                        )
+                      : Icon(
+                          snapshot.hasError
+                              ? Icons.broken_image_outlined
+                              : Icons.image_outlined,
+                          color: scheme.outline,
                         ),
-                        if (job.rating != null)
-                          _badge(
-                            ratingLabels[job.rating] ?? job.rating!,
-                            scheme.tertiaryContainer,
-                            scheme.onTertiaryContainer,
-                            job.rating == 'OK'
-                                ? Icons.thumb_up_outlined
-                                : Icons.thumb_down_outlined,
-                          ),
-                      ],
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  job.displayName,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  formatTime(job.createdAt),
+                  style: theme.textTheme.bodySmall,
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    _badge(
+                      statusLabels[job.status] ?? job.status,
+                      background,
+                      foreground,
                     ),
+                    if (job.rating != null)
+                      _badge(
+                        ratingLabels[job.rating] ?? job.rating!,
+                        scheme.tertiaryContainer,
+                        scheme.onTertiaryContainer,
+                        job.rating == 'OK'
+                            ? Icons.thumb_up_outlined
+                            : Icons.thumb_down_outlined,
+                      ),
                   ],
                 ),
-              ),
-              IconButton(
-                tooltip: job.finished
-                    ? 'Xóa lượt thử'
-                    : 'Đang xử lý, chưa xóa được',
-                icon: const Icon(Icons.delete_outline),
-                onPressed: job.finished ? () => _delete(job) : null,
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+          IconButton(
+            tooltip: job.finished
+                ? 'Xóa lượt thử'
+                : 'Đang xử lý, chưa xóa được',
+            icon: const Icon(Icons.delete_outline),
+            onPressed: job.finished ? () => _delete(job) : null,
+          ),
+        ],
       ),
     );
   }
@@ -294,10 +303,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
     Color foreground, [
     IconData? icon,
   ]) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-    decoration: BoxDecoration(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    decoration: ShapeDecoration(
       color: background,
-      borderRadius: BorderRadius.circular(4),
+      shape: const StadiumBorder(),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,

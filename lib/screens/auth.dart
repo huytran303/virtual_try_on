@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../app_state.dart';
 import '../common.dart';
+
 import '../validators.dart';
 
 /// Runs [action] for a signed-in user. Opens the login screen first when needed, and once more if the
@@ -87,15 +88,19 @@ class _LoginScreenState extends State<LoginScreen> {
       appBar: AppBar(title: Text(_register ? 'Tạo tài khoản' : 'Đăng nhập')),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
           children: [
             Text(
               app.sessionExpired
                   ? 'Phiên đăng nhập đã hết hạn. Đăng nhập lại để tiếp tục, áo và ảnh bạn chọn vẫn được giữ.'
+                  : _register
+                  ? 'Tạo tài khoản để thử đồ và lưu kết quả.'
                   : 'Đăng nhập để thử đồ và xem lại lịch sử của bạn.',
-              style: theme.textTheme.bodyLarge,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 28),
             TextField(
               controller: _email,
               enabled: !_submitting,
@@ -105,6 +110,7 @@ class _LoginScreenState extends State<LoginScreen> {
               textInputAction: TextInputAction.next,
               decoration: InputDecoration(
                 labelText: 'Email',
+                prefixIcon: const Icon(Icons.mail_outline),
 
                 errorText: _emailError == null
                     ? null
@@ -124,6 +130,7 @@ class _LoginScreenState extends State<LoginScreen> {
               onSubmitted: (_) => _submit(),
               decoration: InputDecoration(
                 labelText: 'Mật khẩu',
+                prefixIcon: const Icon(Icons.lock_outline),
                 helperText: _register ? 'Từ 8 đến 128 ký tự' : null,
 
                 errorText: _passwordError == null
@@ -133,7 +140,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 suffixIcon: IconButton(
                   tooltip: _showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu',
                   icon: Icon(
-                    _showPassword ? Icons.visibility_off : Icons.visibility,
+                    _showPassword
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
                   ),
                   onPressed: () =>
                       setState(() => _showPassword = !_showPassword),
@@ -144,7 +153,7 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 16),
               ErrorNote(_formError!),
             ],
-            const SizedBox(height: 20),
+            const SizedBox(height: 24),
             FilledButton(
               onPressed: _submitting ? null : _submit,
               child: _submitting

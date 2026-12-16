@@ -7,6 +7,7 @@ import 'package:gal/gal.dart';
 import '../api.dart';
 import '../app_state.dart';
 import '../common.dart';
+import '../theme.dart';
 import 'auth.dart';
 import 'confirm.dart';
 import 'photo.dart';
@@ -223,6 +224,7 @@ class _JobScreenState extends State<JobScreen> {
       children: [
         Expanded(
           child: PhotoFrame(
+            radius: 10,
             child: Stack(
               fit: StackFit.expand,
               children: [
@@ -233,27 +235,40 @@ class _JobScreenState extends State<JobScreen> {
                   )
                 else
                   JobGarmentImage(job),
-                const Center(child: CircularProgressIndicator()),
+                const Center(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: card,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Padding(
+                      padding: EdgeInsets.all(18),
+                      child: CircularProgressIndicator(strokeWidth: 3),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 20),
         Semantics(
           liveRegion: true,
           child: Text(
             'Lên đồ một chút…',
             textAlign: TextAlign.center,
-            style: theme.textTheme.titleLarge,
+            style: display(24),
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 6),
         Text(
           job.status == 'QUEUED'
               ? 'Đang chờ đến lượt · ${job.displayName}'
               : 'AI đang xử lý · ${job.displayName}',
           textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
         const SizedBox(height: 12),
         if (_offline)
@@ -320,13 +335,15 @@ class _JobScreenState extends State<JobScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(child: PhotoFrame(child: image)),
-        const SizedBox(height: 8),
+        const SizedBox(height: 14),
         Text(
           job.displayName,
           textAlign: TextAlign.center,
-          style: theme.textTheme.titleSmall,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.titleMedium,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         // Tapping the selected answer again clears the rating.
         SegmentedButton<String>(
           segments: [
@@ -485,10 +502,10 @@ class _CompareScreenState extends State<CompareScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     Widget tag(String text) => Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: Colors.black54,
-        borderRadius: BorderRadius.circular(8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      decoration: const ShapeDecoration(
+        color: Color(0xb31b1714),
+        shape: StadiumBorder(),
       ),
       child: Text(
         text,
@@ -505,6 +522,7 @@ class _CompareScreenState extends State<CompareScreen> {
             children: [
               Expanded(
                 child: PhotoFrame(
+                  radius: 10,
                   child: LayoutBuilder(
                     builder: (context, box) => GestureDetector(
                       onHorizontalDragUpdate: (d) => setState(
@@ -545,8 +563,8 @@ class _CompareScreenState extends State<CompareScreen> {
                             bottom: 0,
                             child: Container(width: 2, color: Colors.white),
                           ),
-                          Positioned(left: 8, top: 8, child: tag('Trước')),
-                          Positioned(right: 8, top: 8, child: tag('Sau')),
+                          Positioned(left: 12, top: 12, child: tag('Trước')),
+                          Positioned(right: 12, top: 12, child: tag('Sau')),
                         ],
                       ),
                     ),

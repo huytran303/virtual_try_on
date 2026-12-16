@@ -68,6 +68,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final visible = _visible;
     final landscape =
         MediaQuery.sizeOf(context).aspectRatio > 1.1 &&
         MediaQuery.sizeOf(context).width >= 600;
@@ -75,18 +76,20 @@ class _CatalogScreenState extends State<CatalogScreen> {
       listenable: app,
       builder: (context, _) => Scaffold(
         appBar: AppBar(
-          titleSpacing: 18,
+          centerTitle: false,
+          titleSpacing: 16,
           title: const FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
               'Mặc Ổn Không?',
               style: TextStyle(
-                fontFamily: 'serif',
-                fontWeight: FontWeight.w900,
+                fontFamily: displayFont,
+                fontWeight: FontWeight.w800,
+                fontVariations: [FontVariation.weight(800)],
                 fontStyle: FontStyle.italic,
-                fontSize: 29,
-                letterSpacing: -1.4,
-                color: cobalt,
+                fontSize: 27,
+                letterSpacing: -0.8,
+                color: ink,
               ),
             ),
           ),
@@ -102,6 +105,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
               icon: const Icon(Icons.history),
               onPressed: _openHistory,
             ),
+            const SizedBox(width: 4),
             IconButton(
               tooltip: app.loggedIn ? 'Tài khoản' : 'Đăng nhập / Đăng ký',
               icon: Icon(
@@ -124,18 +128,31 @@ class _CatalogScreenState extends State<CatalogScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(18, 6, 18, 12),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
                   sliver: SliverToBoxAdapter(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         if (!landscape) UploadBanner(onTap: _uploadGarment),
                         if (app.photo != null) _photoBanner(context),
-                        if (!landscape) const SizedBox(height: 24),
-                        Text(
-                          'Trang phục mẫu',
-                          style: Theme.of(context).textTheme.titleLarge,
+                        if (!landscape || app.photo != null)
+                          const SizedBox(height: 24),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Trang phục mẫu',
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                            ),
+                            if (_garments != null)
+                              Text(
+                                '${visible.length} mẫu',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                          ],
                         ),
+                        const SizedBox(height: 4),
                         FilterStrip(
                           labels: categoryLabels,
                           selected: _category,
@@ -146,7 +163,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                     ),
                   ),
                 ),
-                _body(context),
+                _body(context, visible),
               ],
             ),
           ),
@@ -159,15 +176,15 @@ class _CatalogScreenState extends State<CatalogScreen> {
     final scheme = Theme.of(context).colorScheme;
     return Container(
       margin: const EdgeInsets.fromLTRB(0, 16, 0, 0),
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.fromLTRB(8, 8, 4, 8),
       decoration: BoxDecoration(
         color: scheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(6),
             child: Image.memory(
               app.photo!,
               width: 44,
@@ -180,7 +197,10 @@ class _CatalogScreenState extends State<CatalogScreen> {
           Expanded(
             child: Text(
               'Đang dùng ảnh của bạn.',
-              style: TextStyle(color: scheme.onSecondaryContainer),
+              style: TextStyle(
+                color: scheme.onSecondaryContainer,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
           TextButton(
@@ -196,7 +216,26 @@ class _CatalogScreenState extends State<CatalogScreen> {
     );
   }
 
-  Widget _body(BuildContext context) {
+  List<Garment> get _visible {
+    final all = _garments ?? const <Garment>[];
+    if (_category != null) {
+      return all.where((g) => g.category == _category).toList();
+    }
+    // Mix complete looks with individual pieces, keeping server order within each group.
+    final women = all.where((g) => g.category == 'WOMEN_OUTFIT').iterator;
+    final men = all.where((g) => g.category == 'MEN_OUTFIT').iterator;
+    final tops = all.where((g) => !g.isOutfit).iterator;
+    final result = <Garment>[];
+    while (result.length < all.length) {
+      if (women.moveNext()) result.add(women.current);
+      if (men.moveNext()) result.add(men.current);
+      if (tops.moveNext()) result.add(tops.current);
+      if (tops.moveNext()) result.add(tops.current);
+    }
+    return result;
+  }
+
+  Widget _body(BuildContext context, List<Garment> visible) {
     final garments = _garments;
     if (garments == null) {
       if (_error == null) {
@@ -226,45 +265,62 @@ class _CatalogScreenState extends State<CatalogScreen> {
         ),
       );
     }
-    final visible = [
-      for (final g in garments)
-        if (_category == null || g.category == _category) g,
-    ];
     if (visible.isEmpty) {
       return const SliverToBoxAdapter(
         child: Center(
           child: Padding(
             padding: EdgeInsets.all(24),
-            child: Text('Chưa có mẫu áo nào trong nhóm này.'),
+            child: Text('Chưa có trang phục trong nhóm này.'),
           ),
         ),
       );
     }
-    final width = MediaQuery.sizeOf(context).width - 36;
-    final columns = (width / 225).ceil().clamp(2, 6);
-    final tileWidth = (width - (columns - 1) * 12) / columns;
     return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
-      sliver: SliverGrid.builder(
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: columns,
-          mainAxisSpacing: 16,
-          crossAxisSpacing: 12,
-          mainAxisExtent:
-              tileWidth * 1.18 +
-              12 +
-              MediaQuery.textScalerOf(context).scale(42),
-        ),
-        itemCount: visible.length,
-        itemBuilder: (context, i) =>
-            _GarmentCard(garment: visible[i], onTap: () => _select(visible[i])),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+      sliver: SliverLayoutBuilder(
+        builder: (context, constraints) {
+          final columns = (constraints.crossAxisExtent / 225).ceil().clamp(
+            2,
+            6,
+          );
+          return SliverList.separated(
+            itemCount: (visible.length / columns).ceil(),
+            separatorBuilder: (_, _) => const SizedBox(height: 20),
+            itemBuilder: (context, index) {
+              final row = visible.skip(index * columns).take(columns).toList();
+              final ratio = row.any((g) => g.isOutfit) ? 310 / 485 : 4 / 5;
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (var i = 0; i < columns; i++) ...[
+                    if (i > 0) const SizedBox(width: 10),
+                    Expanded(
+                      child: i < row.length
+                          ? _GarmentCard(
+                              garment: row[i],
+                              ratio: ratio,
+                              onTap: () => _select(row[i]),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ],
+              );
+            },
+          );
+        },
       ),
     );
   }
 }
 
 class _GarmentCard extends StatelessWidget {
-  const _GarmentCard({required this.garment, required this.onTap});
+  final double ratio;
+  const _GarmentCard({
+    required this.ratio,
+    required this.garment,
+    required this.onTap,
+  });
 
   final Garment garment;
   final VoidCallback onTap;
@@ -276,31 +332,30 @@ class _GarmentCard extends StatelessWidget {
       button: true,
       label: 'Xem ${garment.name}',
       child: InkWell(
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(8),
         onTap: onTap,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: SizedBox(
-                width: double.infinity,
-                child: PhotoFrame(
-                  child: Hero(
-                    tag: garment,
-                    child: GarmentImage(garment.imageUrl),
-                  ),
+            AspectRatio(
+              aspectRatio: ratio,
+              child: PhotoFrame(
+                background: paper,
+                child: Hero(
+                  tag: garment,
+                  child: GarmentImage(garment.imageUrl),
                 ),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Text(
               garment.name,
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleSmall,
+              style: theme.textTheme.titleSmall?.copyWith(fontSize: 14),
             ),
             Text(
-              garment.material?.split(' (').first ??
+              (garment.isOutfit ? null : garment.material?.split(' (').first) ??
                   categoryLabels[garment.category] ??
                   garment.category,
               maxLines: 1,

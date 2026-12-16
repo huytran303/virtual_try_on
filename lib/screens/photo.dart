@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../app_state.dart';
 import '../common.dart';
+import '../theme.dart';
 import '../validators.dart';
 import 'confirm.dart';
 
@@ -102,6 +103,7 @@ class _PhotoScreenState extends State<PhotoScreen> {
             children: [
               Expanded(
                 child: PhotoFrame(
+                  radius: 10,
                   child: photo != null
                       ? Image.memory(
                           photo,
@@ -114,17 +116,15 @@ class _PhotoScreenState extends State<PhotoScreen> {
                             child: Column(
                               children: [
                                 if (app.needsFullBody)
-                                  Icon(
+                                  const Icon(
                                     Icons.accessibility_new,
                                     size: 112,
-                                    color: theme.colorScheme.primary,
+                                    color: accent,
                                   )
                                 else
                                   CustomPaint(
                                     size: const Size(144, 164),
-                                    painter: _PoseGuide(
-                                      theme.colorScheme.primary,
-                                    ),
+                                    painter: const _PoseGuide(accent),
                                   ),
                                 const SizedBox(height: 24),
                                 Text(
@@ -135,10 +135,13 @@ class _PhotoScreenState extends State<PhotoScreen> {
                                   style: theme.textTheme.titleMedium,
                                 ),
                                 const SizedBox(height: 8),
-                                const Text(
+                                Text(
                                   'Đứng thẳng, nhìn về phía trước.\nChọn ảnh đủ sáng và chỉ có mình bạn.',
                                   textAlign: TextAlign.center,
-                                  style: TextStyle(height: 1.55),
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                    height: 1.6,
+                                  ),
                                 ),
                               ],
                             ),
@@ -224,13 +227,16 @@ class _Tip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 20),
-          const SizedBox(width: 8),
-          Flexible(child: Text(text)),
+          CircleAvatar(
+            radius: 20,
+            backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
+            child: Icon(icon, size: 20, color: accent),
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: Text(text)),
         ],
       ),
     );
@@ -258,9 +264,9 @@ class GuideScreen extends StatelessWidget {
                   children: [
                     Text(
                       'Để AI cho kết quả đẹp',
-                      style: theme.textTheme.titleMedium,
+                      style: theme.textTheme.titleLarge,
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 12),
                     const _Tip(
                       Icons.accessibility_new,
                       'Đứng thẳng, nhìn về phía trước',
@@ -276,17 +282,40 @@ class GuideScreen extends StatelessWidget {
                           : 'Thấy rõ thân trên, từ đầu đến hông',
                     ),
                     const _Tip(Icons.person_outline, 'Chỉ một người trong ảnh'),
-                    const SizedBox(height: 20),
-                    Text(
-                      'Ảnh của bạn được xử lý thế nào',
-                      style: theme.textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      '${const bool.fromEnvironment("QUICK_TUNNEL") ? "• Ảnh đi qua Cloudflare tới máy chủ của ứng dụng và được gửi đến FASHN để tạo ảnh thử đồ." : "• Ảnh được gửi lên máy chủ của ứng dụng và dịch vụ AI chỉ để tạo ảnh thử đồ."}\n'
-                      '• Máy chủ xóa ảnh gốc ngay khi lượt thử hoàn tất hoặc thất bại, chậm nhất sau 1 giờ.\n'
-                      '• Ảnh kết quả và ảnh trang phục bạn tải lên được lưu trong Lịch sử đến khi bạn xóa lượt thử hoặc xóa tài khoản.\n'
-                      '• Ảnh gốc chỉ được giữ trên điện thoại trong lúc mở ứng dụng, để bạn so sánh trước và sau.',
+                    const SizedBox(height: 24),
+                    Container(
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(Icons.shield_outlined, size: 20),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Ảnh của bạn được xử lý thế nào',
+                                  style: theme.textTheme.titleSmall,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              height: 1.6,
+                            ),
+                            '${const bool.fromEnvironment("QUICK_TUNNEL") ? "• Ảnh đi qua Cloudflare tới máy chủ của ứng dụng và được gửi đến FASHN để tạo ảnh thử đồ." : "• Ảnh được gửi lên máy chủ của ứng dụng và dịch vụ AI chỉ để tạo ảnh thử đồ."}\n'
+                            '• Máy chủ xóa ảnh gốc ngay khi lượt thử hoàn tất hoặc thất bại, chậm nhất sau 1 giờ.\n'
+                            '• Ảnh kết quả và ảnh trang phục bạn tải lên được lưu trong Lịch sử đến khi bạn xóa lượt thử hoặc xóa tài khoản.\n'
+                            '• Ảnh gốc chỉ được giữ trên điện thoại trong lúc mở ứng dụng, để bạn so sánh trước và sau.',
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),

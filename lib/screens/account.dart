@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../app_state.dart';
 import '../common.dart';
+import '../theme.dart';
 import '../validators.dart';
 import 'auth.dart';
 
@@ -120,55 +121,76 @@ class _AccountScreenState extends State<AccountScreen> {
               : ListView(
                   padding: const EdgeInsets.all(20),
                   children: [
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.account_circle, size: 40),
-                      title: Text(app.email ?? ''),
-                      subtitle: const Text('Email đăng nhập'),
-                    ),
-                    const Divider(),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.lock_outline),
-                      title: const Text('Đổi mật khẩu'),
-                      trailing: const Icon(Icons.chevron_right),
-                      enabled: !_busy,
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const ChangePasswordScreen(),
+                    Center(
+                      child: CircleAvatar(
+                        radius: 40,
+                        backgroundColor: ink,
+                        child: Text(
+                          (app.email ?? '?').characters.first.toUpperCase(),
+                          style: display(32).copyWith(color: Colors.white),
                         ),
                       ),
                     ),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.logout),
-                      title: const Text('Đăng xuất'),
-                      enabled: !_busy,
-                      onTap: _signOut,
+                    const SizedBox(height: 14),
+                    Text(
+                      app.email ?? '',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
-                    const Divider(),
-                    if (_error != null) ...[
-                      const SizedBox(height: 8),
-                      ErrorNote(_error!),
-                      const SizedBox(height: 8),
-                    ],
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(
-                        Icons.delete_forever_outlined,
-                        color: Theme.of(context).colorScheme.error,
+                    const SizedBox(height: 2),
+                    Text(
+                      'Email đăng nhập',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 28),
+                    Panel(
+                      child: Column(
+                        children: [
+                          ListTile(
+                            leading: const Icon(Icons.lock_outline),
+                            title: const Text('Đổi mật khẩu'),
+                            trailing: const Icon(Icons.chevron_right),
+                            enabled: !_busy,
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const ChangePasswordScreen(),
+                              ),
+                            ),
+                          ),
+                          const Divider(height: 1, indent: 56),
+                          ListTile(
+                            leading: const Icon(Icons.logout),
+                            title: const Text('Đăng xuất'),
+                            enabled: !_busy,
+                            onTap: _signOut,
+                          ),
+                        ],
                       ),
-                      title: Text(
-                        'Xóa tài khoản',
-                        style: TextStyle(
+                    ),
+                    const SizedBox(height: 16),
+                    if (_error != null) ...[
+                      ErrorNote(_error!),
+                      const SizedBox(height: 16),
+                    ],
+                    Panel(
+                      child: ListTile(
+                        leading: Icon(
+                          Icons.delete_forever_outlined,
                           color: Theme.of(context).colorScheme.error,
                         ),
+                        title: Text(
+                          'Xóa tài khoản',
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        ),
+                        subtitle: const Text(
+                          'Xóa vĩnh viễn tài khoản, lịch sử và ảnh thử trên máy chủ.',
+                        ),
+                        enabled: !_busy,
+                        onTap: _delete,
                       ),
-                      subtitle: const Text(
-                        'Xóa vĩnh viễn tài khoản, lịch sử và ảnh thử trên máy chủ.',
-                      ),
-                      enabled: !_busy,
-                      onTap: _delete,
                     ),
                   ],
                 ),

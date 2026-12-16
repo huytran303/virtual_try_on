@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../app_state.dart';
 import '../common.dart';
+import '../theme.dart';
 import 'confirm.dart';
 import 'photo.dart';
 
@@ -42,39 +43,56 @@ class GarmentScreen extends StatelessWidget {
                 child: ListView(
                   children: [
                     SizedBox(
-                      height: MediaQuery.sizeOf(context).height * 0.45,
-                      child: PhotoFrame(
-                        child: Hero(
-                          tag: garment,
-                          child: GarmentImage(garment.imageUrl),
+                      height:
+                          MediaQuery.sizeOf(context).height *
+                          (garment.isOutfit ? .62 : .48),
+                      child: Center(
+                        child: AspectRatio(
+                          aspectRatio: garment.isOutfit ? 310 / 485 : 4 / 5,
+                          child: PhotoFrame(
+                            background: paper,
+                            radius: 10,
+                            child: Hero(
+                              tag: garment,
+                              child: GarmentImage(garment.imageUrl),
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    Text(garment.name, style: theme.textTheme.titleLarge),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 20),
                     Text(
                       categoryLabels[garment.category] ?? garment.category,
-                      style: muted,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: accent,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
+                    const SizedBox(height: 6),
+                    Text(garment.name, style: display(24)),
                     const SizedBox(height: 12),
                     // Rows seeded before these fields existed may have no text yet.
                     Text(
                       garment.description ?? 'Chưa có mô tả cho mẫu áo này.',
                       style: theme.textTheme.bodyLarge,
                     ),
+                    if (!garment.isOutfit || garment.material != null) ...[
+                      const SizedBox(height: 8),
+                      const Divider(height: 24),
+                      Text(
+                        'Chất liệu: ${garment.material ?? 'đang cập nhật'}',
+                        style: muted,
+                      ),
+                    ],
                     const SizedBox(height: 8),
-                    Text(
-                      'Chất liệu: ${garment.material ?? 'đang cập nhật'}',
-                      style: muted,
-                    ),
                   ],
                 ),
               ),
               const SizedBox(height: 12),
-              FilledButton(
+              FilledButton.icon(
                 onPressed: () => _tryOn(context),
-                child: Text(garment.isOutfit ? 'Thử bộ này' : 'Thử áo này'),
+                icon: const Icon(Icons.checkroom, size: 18),
+                label: Text(garment.isOutfit ? 'Thử bộ này' : 'Thử áo này'),
               ),
             ],
           ),
